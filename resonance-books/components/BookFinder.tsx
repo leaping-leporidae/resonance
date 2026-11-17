@@ -24,7 +24,6 @@ export default function BookFinder() {
       setMessage("Add a few words about the child’s experience to find books.");
       return;
     }
-
     setIsLoading(true);
     setMessage("Looking through the bookshelf…");
     try {
