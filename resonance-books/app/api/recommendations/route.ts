@@ -1,4 +1,4 @@
-import { findBooks } from "@/lib/recommendations";
+import { runRecommendationWorkflow } from "@/lib/recommendation-workflow";
 
 export async function POST(request: Request) {
   let payload: { query?: unknown; age?: unknown };
@@ -14,6 +14,12 @@ export async function POST(request: Request) {
     return Response.json({ error: "Age must be a whole number from 0 through 18." }, { status: 400 });
   }
 
-  const requestedAge = payload.age as number | undefined;
-  return Response.json({ recommendations: findBooks(query, requestedAge) });
+  try {
+    const result = await runRecommendationWorkflow({ query, age: payload.age as number | undefined });
+    return Response.json(result);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unable to prepare recommendations.";
+    const status = message.includes("OPENAI_API_KEY") || message.includes("LLM_MODE") ? 503 : 500;
+    return Response.json({ error: message }, { status });
+  }
 }

@@ -1,14 +1,33 @@
 # Resonance books
 
-Resonance recommends books from its checked-in children’s-book dataset. Phase 2 uses traditional TF-IDF retrieval; it does not call an LLM or any external recommendation API.
+Resonance recommends real books from its checked-in children’s-book dataset. It combines offline TF-IDF retrieval with an API-ready LLM layer, while remaining fully functional in demo mode without an API key.
 
-## Data and model workflow
+## Recommendation workflow
 
-1. `scripts/clean_books.py` reads `app/data/books_data.csv`, removes exact duplicate rows, normalizes whitespace/Unicode and case in descriptions, and extracts numeric age bounds where the source gives an age range. It writes `books_cleaned.csv` and the app-ready `books_cleaned.json`. Source descriptions and purchase links are preserved.
-2. `scripts/train_tfidf.py` reads the cleaned JSON and fits scikit-learn’s `TfidfVectorizer` on `descriptionNormalized` only. It uses unigrams and bigrams, logarithmic term frequency (`sublinear_tf=True`), smoothed IDF, and L2 normalization.
-3. The training script exports the vocabulary, IDF weights, and each normalized sparse document vector to `app/data/tfidf_model.json`. The Next.js server recreates the same query vector and uses its dot product with each L2-normalized document vector as cosine similarity. This keeps Vercel inference fully in TypeScript—Python is needed only to retrain the checked-in artifact.
+1. **Interpret:** the LLM service identifies a primary experience, themes, emotions, and keywords from the child’s situation and optional age.
+2. **Retrieve:** the original query plus those concepts are ranked against normalized descriptions with scikit-learn TF-IDF and cosine similarity. Known incompatible age ranges are excluded; unknown ages remain explicitly labeled.
+3. **Explain:** the service creates one explanation for each retrieved, dataset-backed book.
+4. **Validate:** recommendations must have valid dataset IDs. Live explanations must match every retrieved ID and pass JSON/schema and unsupported-claim validation. Failed live output falls back to clearly labeled ML-only explanations.
 
-Install training dependencies and regenerate after changing the source data:
+## LLM modes
+
+`LLM_MODE=demo` is the default. It uses deterministic mappings for school, family, friendship, and moving searches, and labels output as **Demo explanation**.
+
+For live mode, copy `.env.example` to `.env.local` or configure Vercel server-side variables:
+
+```bash
+LLM_MODE=live
+OPENAI_API_KEY=your_server_side_key
+OPENAI_MODEL=gpt-4o-mini
+```
+
+Live mode uses the official OpenAI SDK Responses API with strict JSON-schema output. A missing key produces a clear configuration error and never substitutes demo output while claiming live mode.
+
+## Data and TF-IDF workflow
+
+`scripts/clean_books.py` removes exact duplicate source rows, normalizes descriptions, and extracts numeric age bounds into `books_cleaned.json`. `scripts/train_tfidf.py` fits scikit-learn `TfidfVectorizer` on normalized descriptions with unigrams, bigrams, sublinear term frequency, smoothed IDF, and L2 normalization. It exports a sparse model artifact for Next.js/Vercel inference without a Python server.
+
+Regenerate after changing source data:
 
 ```bash
 python3 -m pip install -r requirements.txt
@@ -16,18 +35,18 @@ python3 scripts/clean_books.py
 python3 scripts/train_tfidf.py
 ```
 
-## Recommendations API
-
-`POST /api/recommendations` accepts `{ "query": string, "age"?: number }` and returns up to eight scored books. The browser calls this endpoint; neither the model artifact nor the complete catalog is sent to the client.
-
-If an age is selected, books whose known age range excludes that age are removed before ranking results are returned. Books missing both age bounds are retained and returned with `ageSuitabilityUnverified: true`; the UI explicitly labels them “Age suitability unverified.”
-
-## Validation
-
-Run the requested scenario checks with:
+## Run and validate
 
 ```bash
+npm run dev
+npm test
+npm run lint
+npx next build --webpack
 python3 scripts/evaluate_recommendations.py
 ```
 
-The current data produces meaningful leading matches for a new school (`New Kid`) and extended family (`Full, Full, Full of Love`). “Making new friends” retrieves books whose descriptions mention friends, but its highest matches are broader friendship/adventure stories. That result illustrates the main limitation: lexical TF-IDF cannot understand synonyms, intent, emotional context, or whether a product description accurately captures the book’s full story. Scores also depend on sparse, retailer-supplied descriptions; age filtering is only as reliable as the source age metadata. Future semantic retrieval can address those limitations, but is intentionally out of scope for this phase.
+The automated tests cover the demo workflow for school, extended-family, and friendship searches, plus mocked live request shape, response parsing, invalid output, unknown IDs, missing-key behavior, and ML fallback.
+
+## Limitations
+
+TF-IDF is lexical and depends on retailer-style descriptions and source age metadata. It cannot reliably infer synonyms, emotional nuance, or intent. Demo interpretations are intentionally simple; the LLM only interprets/explains records retrieved from the dataset and never selects new books.

@@ -1,6 +1,7 @@
 import bookData from "@/app/data/books_cleaned.json";
 
 export type Book = {
+  id: string;
   title: string;
   author: string;
   description: string;
@@ -12,4 +13,7 @@ export type Book = {
   purchaseLink: string;
 };
 
-export const books = bookData as Book[];
+export const books: Book[] = (bookData as Omit<Book, "id">[]).map((book, index) => ({
+  ...book,
+  id: `book-${index}`,
+}));
