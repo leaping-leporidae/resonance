@@ -1,37 +1,73 @@
-import type { Book } from "@/lib/books";
+import modelData from "@/app/data/tfidf_model.json";
+import { books, type Book } from "@/lib/books";
 
-export type Recommendation = Book & { matchScore: number };
+type SparseDocument = { indices: number[]; values: number[] };
+type TfidfModel = {
+  documentCount: number;
+  vocabulary: Record<string, number>;
+  idf: number[];
+  documents: SparseDocument[];
+};
 
-const stopWords = new Set([
-  "a", "an", "and", "are", "about", "for", "from", "in", "is", "my", "of", "or", "the", "to", "with", "when", "who",
-]);
+export type Recommendation = Book & { matchScore: number; ageSuitabilityUnverified: boolean };
 
-function keywords(value: string) {
-  return value.toLowerCase().match(/[a-z0-9']+/g)?.filter((word) => word.length > 2 && !stopWords.has(word)) ?? [];
+const model = modelData as TfidfModel;
+const tokenExpression = /[\p{L}\p{N}_]{2,}/gu;
+
+function tokens(value: string): string[] {
+  return value.toLocaleLowerCase().match(tokenExpression) ?? [];
 }
 
-function isAgeAppropriate(book: Book, age: string) {
-  if (!age || (book.ageMin === null && book.ageMax === null)) return true;
-  const requestedAge = Number(age);
-  return (book.ageMin === null || requestedAge >= book.ageMin) && (book.ageMax === null || requestedAge <= book.ageMax);
+function queryVector(query: string): Map<number, number> {
+  const words = tokens(query);
+  const terms = [...words, ...words.slice(0, -1).map((word, index) => `${word} ${words[index + 1]}`)];
+  const counts = new Map<number, number>();
+
+  for (const term of terms) {
+    const featureIndex = model.vocabulary[term];
+    if (featureIndex !== undefined) counts.set(featureIndex, (counts.get(featureIndex) ?? 0) + 1);
+  }
+
+  let squaredLength = 0;
+  const weighted = new Map<number, number>();
+  for (const [index, count] of counts) {
+    const value = (1 + Math.log(count)) * model.idf[index];
+    weighted.set(index, value);
+    squaredLength += value * value;
+  }
+  const length = Math.sqrt(squaredLength);
+  if (!length) return new Map();
+
+  for (const [index, value] of weighted) weighted.set(index, value / length);
+  return weighted;
 }
 
-/**
- * Temporary retrieval seam. Replace the overlap score with TF-IDF/cosine
- * similarity later without changing the UI contract.
- */
-export function findBooks(books: Book[], query: string, age: string): Recommendation[] {
-  const terms = keywords(query);
-  if (!terms.length) return [];
+function isCompatibleWithAge(book: Book, age?: number): boolean {
+  if (age === undefined || (book.ageMin === null && book.ageMax === null)) return true;
+  return (book.ageMin === null || age >= book.ageMin) && (book.ageMax === null || age <= book.ageMax);
+}
+
+function cosineSimilarity(query: Map<number, number>, document: SparseDocument): number {
+  let score = 0;
+  for (let index = 0; index < document.indices.length; index += 1) {
+    score += (query.get(document.indices[index]) ?? 0) * document.values[index];
+  }
+  return score;
+}
+
+/** Server-safe inference equivalent to the offline scikit-learn TF-IDF model. */
+export function findBooks(query: string, age?: number, limit = 8): Recommendation[] {
+  const vector = queryVector(query);
+  if (!vector.size) return [];
 
   return books
-    .filter((book) => isAgeAppropriate(book, age) && Boolean(book.descriptionNormalized))
-    .map((book) => {
-      const searchable = `${book.title} ${book.descriptionNormalized}`;
-      const matchScore = terms.reduce((score, term) => score + (searchable.includes(term) ? 1 : 0), 0);
-      return { ...book, matchScore };
-    })
-    .filter((book) => book.matchScore > 0)
+    .map((book, index) => ({ book, index, matchScore: cosineSimilarity(vector, model.documents[index]) }))
+    .filter(({ book, matchScore }) => matchScore > 0 && isCompatibleWithAge(book, age))
     .sort((left, right) => right.matchScore - left.matchScore)
-    .slice(0, 6);
+    .slice(0, limit)
+    .map(({ book, matchScore }) => ({
+      ...book,
+      matchScore,
+      ageSuitabilityUnverified: book.ageMin === null && book.ageMax === null,
+    }));
 }
