@@ -84,7 +84,7 @@ def write_outputs(rows: list[dict[str, str]], cleaned_path: Path, json_path: Pat
         writer.writeheader()
         writer.writerows(rows)
 
-    # The JSON is a browser-friendly projection used by the MVP UI.
+    # The JSON is the canonical application projection used by the retrieval API.
     browser_records = [
         {
             "title": row.get("Name", ""),

@@ -1,36 +1,33 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Resonance books
 
-## Getting Started
+Resonance recommends books from its checked-in children’s-book dataset. Phase 2 uses traditional TF-IDF retrieval; it does not call an LLM or any external recommendation API.
 
-First, run the development server:
+## Data and model workflow
+
+1. `scripts/clean_books.py` reads `app/data/books_data.csv`, removes exact duplicate rows, normalizes whitespace/Unicode and case in descriptions, and extracts numeric age bounds where the source gives an age range. It writes `books_cleaned.csv` and the app-ready `books_cleaned.json`. Source descriptions and purchase links are preserved.
+2. `scripts/train_tfidf.py` reads the cleaned JSON and fits scikit-learn’s `TfidfVectorizer` on `descriptionNormalized` only. It uses unigrams and bigrams, logarithmic term frequency (`sublinear_tf=True`), smoothed IDF, and L2 normalization.
+3. The training script exports the vocabulary, IDF weights, and each normalized sparse document vector to `app/data/tfidf_model.json`. The Next.js server recreates the same query vector and uses its dot product with each L2-normalized document vector as cosine similarity. This keeps Vercel inference fully in TypeScript—Python is needed only to retrain the checked-in artifact.
+
+Install training dependencies and regenerate after changing the source data:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+python3 -m pip install -r requirements.txt
+python3 scripts/clean_books.py
+python3 scripts/train_tfidf.py
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Recommendations API
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+`POST /api/recommendations` accepts `{ "query": string, "age"?: number }` and returns up to eight scored books. The browser calls this endpoint; neither the model artifact nor the complete catalog is sent to the client.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+If an age is selected, books whose known age range excludes that age are removed before ranking results are returned. Books missing both age bounds are retained and returned with `ageSuitabilityUnverified: true`; the UI explicitly labels them “Age suitability unverified.”
 
-## Learn More
+## Validation
 
-To learn more about Next.js, take a look at the following resources:
+Run the requested scenario checks with:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+python3 scripts/evaluate_recommendations.py
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The current data produces meaningful leading matches for a new school (`New Kid`) and extended family (`Full, Full, Full of Love`). “Making new friends” retrieves books whose descriptions mention friends, but its highest matches are broader friendship/adventure stories. That result illustrates the main limitation: lexical TF-IDF cannot understand synonyms, intent, emotional context, or whether a product description accurately captures the book’s full story. Scores also depend on sparse, retailer-supplied descriptions; age filtering is only as reliable as the source age metadata. Future semantic retrieval can address those limitations, but is intentionally out of scope for this phase.
