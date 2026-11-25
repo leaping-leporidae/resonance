@@ -1,0 +1,15 @@
+{
+  "catalog_records": 1200,
+  "reliable_edition_matches": 8,
+  "reliable_edition_match_percentage": 0.67,
+  "validated_isbn_10": 8,
+  "validated_isbn_13": 8,
+  "ambiguous_matches_requiring_review": 66,
+  "unmatched_books": 1126,
+  "prior_candidates_examined": 73,
+  "prior_confirmed_matches": 8,
+  "invalid_isbns_in_confirmed_matches": 0,
+  "title_author_mismatches_in_confirmed_matches": 0,
+  "open_library_requests_made": 0,
+  "open_library_ids_assigned": 0
+}
