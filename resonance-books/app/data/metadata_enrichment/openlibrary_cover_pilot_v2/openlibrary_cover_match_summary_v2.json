@@ -1,0 +1,31 @@
+{
+  "catalog_records": 1200,
+  "authoritative_id_mapping": "lib/books.ts: book-${index}",
+  "records_with_work_candidates": 762,
+  "records_with_any_candidate_cover": 630,
+  "high_confidence_matches_with_cover": 138,
+  "ambiguous_matches": 327,
+  "matched_without_cover": 111,
+  "unmatched_records": 438,
+  "diagnostics": {
+    "multiple_plausible_work_matches": 327,
+    "correct_work_without_cover_ids": 111,
+    "reviewable_work_with_cover_ids": 186,
+    "high_confidence_work_with_cover_ids": 138,
+    "no_matching_title_for_resolved_author": 302,
+    "title_match_with_conflicting_author": 117,
+    "no_matching_author_identity": 19
+  },
+  "matches_by_title_tier": {
+    "fuzzy_title_author_corroborated": 26,
+    "controlled_subtitle_main_title": 217,
+    "exact_normalized_title": 164,
+    "alternate_title_metadata": 2,
+    "series_annotation_removed": 26
+  },
+  "reading_category": "not available in original source",
+  "review_sample_rows": 36,
+  "elapsed_seconds": 377.3,
+  "network_calls": 0,
+  "cover_images_fetched": 0
+}

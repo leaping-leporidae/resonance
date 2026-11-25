@@ -1,0 +1,12 @@
+{
+  "catalog_records": 1200,
+  "matched_work_candidates": 322,
+  "single_work_matches_with_cover": 138,
+  "records_with_a_candidate_cover": 282,
+  "ambiguous_matches": 155,
+  "matched_without_covers": 29,
+  "unmatched_records": 878,
+  "pilot_rows": 30,
+  "elapsed_seconds": 275.6,
+  "downloads": "official Open Library dumps; no cover images requested"
+}

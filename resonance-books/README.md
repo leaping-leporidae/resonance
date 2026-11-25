@@ -35,6 +35,14 @@ python3 scripts/clean_books.py
 python3 scripts/train_tfidf.py
 ```
 
+## Open Library cover metadata policy
+
+Resonance’s catalog does not make runtime Open Library Search API requests. When cover metadata is approved, it is prepared offline from the official [Open Library data dumps](https://openlibrary.org/developers/dumps) and stored as a small sidecar keyed by the existing Resonance book ID. The sidecar may contain a work ID, a positive cover ID, a direct `https://covers.openlibrary.org/b/id/<cover-id>-M.jpg?default=false` URL, provenance, confidence, and review status; it never contains downloaded image binaries.
+
+Cover IDs establish only that Open Library associates an image with a matched work. They do not establish that the artwork is the correct edition or visually appropriate, so uncertain matches require human review. Once cover rendering is approved, images must be requested directly from `covers.openlibrary.org` (not proxied through Next.js or Vercel image optimization), loaded lazily at medium size, and replaced with a local placeholder on failure. Resonance does not send caregiver searches, child ages, or personal experiences to Open Library.
+
+This approach follows Open Library’s guidance to use [bulk dumps](https://openlibrary.org/developers/dumps) for bulk metadata work and its [Covers API guidance](https://openlibrary.org/dev/docs/api/covers) not to crawl cover URLs. Covers remain subject to the rights of their respective owners; Open Library/Internet Archive’s data availability does not grant a blanket right to redistribute cover-image binaries. The product UI should acknowledge and link to [Open Library](https://openlibrary.org/) when this metadata is shown.
+
 ## Run and validate
 
 ```bash
