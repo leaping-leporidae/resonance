@@ -11,6 +11,7 @@ export type Book = {
   ageMax: number | null;
   rating: string;
   purchaseLink: string;
+  isbn?: string | null;
 };
 
 export const books: Book[] = (bookData as Omit<Book, "id">[]).map((book, index) => ({
