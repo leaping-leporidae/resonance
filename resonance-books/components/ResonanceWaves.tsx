@@ -1,5 +1,5 @@
 type ResonanceWavesProps = { className?: string; decorative?: boolean };
 
 export default function ResonanceWaves({ className, decorative = true }: ResonanceWavesProps) {
-  return <svg className={className} viewBox="0 0 76 35" fill="none" aria-hidden={decorative || undefined} focusable="false"><path d="M28 27c11-9 25-9 36 0" /><path d="M17 17c17-14 39-14 55 0" /><path d="M4 7c25-21 59-21 76 0" /></svg>;
+  return <svg className={className} viewBox="10 3 72 26" fill="none" aria-hidden={decorative || undefined} focusable="false"><path d="M40.56 25.23c2.78-2.2 6.67-2.3 9.56-.26l.36.26" /><path d="M27.81 19.85c9.75-7.72 23.42-8.09 33.58-.91l1.28.91" /><path d="M13.42 12.15c17.97-14.22 43.17-14.9 61.89-1.67l2.36 1.67" /></svg>;
 }
