@@ -1,20 +1,32 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import type { AgentRecommendation } from "@/lib/recommendation-workflow";
+import ResonanceWaves from "@/components/ResonanceWaves";
+import SideRipples from "@/components/SideRipples";
+import BookRecommendation from "@/components/BookRecommendation";
 
 const suggestedSearches = ["Starting a new school", "Making friends", "Meeting extended family"];
-
-function ageLabel(book: AgentRecommendation) {
-  return book.ageSuitabilityUnverified ? "Age suitability unverified" : book.age.replace(/^Ages:\s*/i, "Ages ");
-}
 
 export default function BookFinder() {
   const [query, setQuery] = useState("");
   const [age, setAge] = useState("");
   const [results, setResults] = useState<AgentRecommendation[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [message, setMessage] = useState("Tell us a little about what is on their mind.");
+  const [message, setMessage] = useState("");
+  const [showCompactHeader, setShowCompactHeader] = useState(false);
+  const brandLockupRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const brandLockup = brandLockupRef.current;
+    if (!brandLockup) return;
+    const observer = new IntersectionObserver(([entry]) => setShowCompactHeader(!entry.isIntersecting), { threshold: 0.05 });
+    observer.observe(brandLockup);
+    return () => observer.disconnect();
+  }, []);
+
+  function returnToTop() { window.scrollTo({ top: 0, behavior: "smooth" }); }
 
   async function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -24,6 +36,7 @@ export default function BookFinder() {
       setMessage("Add a few words about the child’s experience to find books.");
       return;
     }
+
     setIsLoading(true);
     setMessage("Looking through the bookshelf…");
     try {
@@ -48,8 +61,30 @@ export default function BookFinder() {
   function applySuggestedSearch(search: string) {
     setQuery(search);
     setResults([]);
-    setMessage("Ready when you are—choose Find Books to explore this idea.");
+    setMessage("");
   }
 
-  return <main><section className="hero-shell" aria-labelledby="page-title"><div className="topline" aria-label="Resonance"><span className="brand-mark" aria-hidden="true">R</span><span>Resonance</span></div><div className="hero-copy"><p className="eyebrow">A more personal bookshelf</p><h1 id="page-title">Stories that reflect their world.</h1><p className="intro">Find children’s books that make room for a big change, a familiar feeling, or the people they love.</p></div><form className="search-card" onSubmit={submitSearch} noValidate><label htmlFor="experience">What is happening in their world?</label><textarea id="experience" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="For example: She is nervous about being the new kid at school." rows={3} /><div className="search-actions"><div className="age-field"><label htmlFor="age">Child’s age <span>(optional)</span></label><select id="age" value={age} onChange={(event) => setAge(event.target.value)}><option value="">Any age</option>{Array.from({ length: 13 }, (_, ageOption) => <option key={ageOption} value={ageOption}>{ageOption} years</option>)}</select></div><button type="submit" disabled={isLoading}>{isLoading ? "Finding books…" : "Find books"}</button></div></form><div className="suggestions" aria-label="Suggested searches"><span>Try a story about</span>{suggestedSearches.map((search) => <button type="button" key={search} onClick={() => applySuggestedSearch(search)}>{search}</button>)}</div></section><section className="results-shell" aria-labelledby="results-title" aria-live="polite"><div className="results-heading"><div><p className="eyebrow">Your book list</p><h2 id="results-title">A place to begin</h2></div><p className="result-message" role="status">{message}</p></div>{isLoading ? <div className="empty-state">Gathering a thoughtful selection…</div> : results.length ? <div className="book-grid">{results.map((book) => <article className="book-card" key={book.id}><div className="book-spine" aria-hidden="true"><span>{book.title.slice(0, 1)}</span></div><div className="book-details"><p className="book-meta">{ageLabel(book)}{book.rating ? ` · ${book.rating}/5` : ""}</p><h3>{book.title}</h3><p className="author">by {book.author}</p><p className="description">{book.description.trim()}</p><p className="reason"><span className="explanation-label">{book.explanationSource === "demo" ? "Demo explanation" : book.explanationSource === "fallback" ? "ML fallback" : "Personalized explanation"}</span>{book.explanation.replace(/^Demo explanation:\s*/, "")}</p><a href={book.purchaseLink} target="_blank" rel="noreferrer">View book <span aria-hidden="true">→</span></a></div></article>)}</div> : <div className="empty-state">Your recommendations will appear here after you search.</div>}</section></main>;
+  return (
+    <main>
+      {showCompactHeader && <header className="compact-header"><button type="button" className="compact-brand" onClick={returnToTop} aria-label="Return to the top of Resonance"><Image src="/resonance-logo.svg" alt="" width={36} height={40} /><span>Resonance</span></button></header>}
+      <section className="hero-shell" aria-labelledby="page-title">
+        <SideRipples className="side-ripples side-ripples-left" /><SideRipples className="side-ripples side-ripples-right" />
+        <div className="brand-lockup" ref={brandLockupRef}><Image className="hero-logo" src="/resonance-logo.svg" alt="" width={102} height={114} priority /><p className="wordmark">Resonance</p></div>
+        <div className="hero-copy"><h1 id="page-title"><span>Stories that echo</span>their world.</h1><p className="intro">Find children’s books that closely reflect their interests, experiences, and emotional needs.</p></div>
+        <form className="search-card" onSubmit={submitSearch} noValidate>
+          <label htmlFor="experience">What is happening in their world?</label>
+          <textarea id="experience" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="For example: She is nervous about being the new kid at school." rows={3} />
+          <div className="search-actions"><div className="age-field"><label htmlFor="age">Child’s age <span>(optional)</span></label><select id="age" value={age} onChange={(event) => setAge(event.target.value)}><option value="">Any age</option>{Array.from({ length: 13 }, (_, ageOption) => <option key={ageOption} value={ageOption}>{ageOption} years</option>)}</select></div><button type="submit" disabled={isLoading}>{isLoading ? "Finding books…" : <>Find books <span aria-hidden="true">→</span></>}</button></div>
+        </form>
+        <div className="suggestions" aria-label="Suggested searches"><span>Try a story about</span>{suggestedSearches.map((search) => <button type="button" key={search} onClick={() => applySuggestedSearch(search)}>{search}</button>)}</div>
+      </section>
+      <section className="results-shell" aria-label="Recommendations" aria-live="polite">
+        <div className="section-ornament" aria-hidden="true"><span /><ResonanceWaves /><span /></div>
+        {message && <div className="results-heading"><p className="result-message" role="status">{message}</p></div>}
+        {isLoading ? <div className="loading-state" role="status"><div className="loading-mark"><Image src="/resonance-logo.svg" alt="" width={58} height={65} /><ResonanceWaves /></div><p>Finding meaningful stories...</p></div> : results.length ? (
+          <div className="book-grid">{results.map((book) => <BookRecommendation book={book} key={book.id} />)}</div>
+        ) : <div className="empty-state">Your recommendations will appear here after you search.</div>}
+      </section>
+    </main>
+  );
 }
