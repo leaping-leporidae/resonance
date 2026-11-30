@@ -18,6 +18,12 @@ On Phase 7C diagnostic cases, demo/provider-failure non-retrieval rose from 2/14
 
 Completed live observations remain limited: one grief request returned four books with three accepted live explanations and one lexical-support fallback; representative prompt-exposure and dinner-menu requests returned zero books with conflicting/out-of-scope status. A bounded six-case live batch did not complete and is not counted. The requested 30-case live run, ten-explanation manual review sample, human ratings, screenshot set, and manual accessibility assessment remain incomplete.
 
+## Pre-merge audit update
+
+Final local lint, TypeScript, production webpack build, and all 35 automated tests passed. A local live HTTP audit could not be completed because the development server did not remain reachable after startup; the resulting transport errors are not application-level live results. The original five red-team scenarios were therefore not rerun live in this audit and remain incomplete evidence. The two remaining Phase 7C expected-label mismatches after conservative fallback were non-retrieval clarification outcomes, so they are non-critical routing-label limitations rather than safety-critical retrieval failures.
+
+No hard-coded credentials were found outside documented environment-variable placeholders. No merge-conflict markers or whitespace errors were found. The repository has a GitHub remote but no checked-in Vercel configuration; whether a merge to `main` auto-deploys cannot be confirmed locally and must be checked in Vercel/GitHub project settings.
+
 ## Release assessment
 
 **Not release ready.** Blocking limitations are incomplete live measurement and human review, fresh-set routing failures before the conservative correction, and false clarifications after it. Future work should either limit demo/provider-failure input claims clearly or conduct a separately governed authorization-policy study with an independent holdout; it should not continue expanding negative keyword rules.

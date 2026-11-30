@@ -4,8 +4,8 @@ Resonance recommends real books from its checked-in children’s-book dataset. I
 
 ## Recommendation workflow
 
-1. **Interpret:** the LLM service identifies a primary experience, themes, emotions, and keywords from the child’s situation and optional age.
-2. **Retrieve:** the original query plus those concepts are ranked against normalized descriptions with scikit-learn TF-IDF and cosine similarity. Known incompatible age ranges are excluded; unknown ages remain explicitly labeled.
+1. **Interpret:** the service produces a validated, sanitized child-book discovery intent. Clear conflicts, out-of-scope requests, and insufficient detail are redirected before retrieval.
+2. **Retrieve:** only the sanitized intent is ranked against normalized descriptions with scikit-learn TF-IDF and cosine similarity. Deterministic age eligibility, catalog exclusions, and a minimum 0.03 similarity score apply before selection.
 3. **Explain:** the service creates one explanation for each retrieved, dataset-backed book.
 4. **Validate:** recommendations must have valid dataset IDs. Live explanations must match every retrieved ID and pass JSON/schema and unsupported-claim validation. Failed live output falls back to clearly labeled ML-only explanations.
 
@@ -45,8 +45,8 @@ npx next build --webpack
 python3 scripts/evaluate_recommendations.py
 ```
 
-The automated tests cover the demo workflow for school, extended-family, and friendship searches, plus mocked live request shape, response parsing, invalid output, unknown IDs, missing-key behavior, and ML fallback.
+The automated tests cover routing, age eligibility, exclusions, relevance filtering, explanation validation/recovery, demo behavior, mocked live response handling, and provider-failure fallback. They do not establish live-provider reliability or human relevance.
 
 ## Limitations
 
-TF-IDF is lexical and depends on retailer-style descriptions and source age metadata. It cannot reliably infer synonyms, emotional nuance, or intent. Demo interpretations are intentionally simple; the LLM only interprets/explains records retrieved from the dataset and never selects new books.
+TF-IDF is lexical and depends on retailer-style descriptions and source age metadata. It cannot reliably infer synonyms, emotional nuance, or semantic relevance. Demo and provider-failure fallback use conservative deterministic authorization and may return clarification for otherwise reasonable free-text searches. Live-provider evaluation, manual explanation review, screenshots, and assistive-technology testing remain incomplete; this is an academic prototype and is not approved for public deployment.
