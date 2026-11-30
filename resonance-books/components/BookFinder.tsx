@@ -3,10 +3,7 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import type { AgentRecommendation } from "@/lib/recommendation-workflow";
-import type { IntentStatus } from "@/lib/llm/types";
-import ResonanceWaves from "@/components/ResonanceWaves";
-import SideRipples from "@/components/SideRipples";
-import BookRecommendation from "@/components/BookRecommendation";
+import { worldCatUrl } from "@/lib/worldcat";
 
 const suggestedSearches = ["Starting a new school", "Making friends", "Meeting extended family"];
 
@@ -15,20 +12,7 @@ export default function BookFinder() {
   const [age, setAge] = useState("");
   const [results, setResults] = useState<AgentRecommendation[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [message, setMessage] = useState("");
-  const [outcome, setOutcome] = useState<{ state?: "insufficient_relevance"; intentStatus?: IntentStatus; technical?: boolean; suggestions: string[] }>({ suggestions: [] });
-  const [showCompactHeader, setShowCompactHeader] = useState(false);
-  const brandLockupRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const brandLockup = brandLockupRef.current;
-    if (!brandLockup) return;
-    const observer = new IntersectionObserver(([entry]) => setShowCompactHeader(!entry.isIntersecting), { threshold: 0.05 });
-    observer.observe(brandLockup);
-    return () => observer.disconnect();
-  }, []);
-
-  function returnToTop() { window.scrollTo({ top: 0, behavior: "smooth" }); }
+  const [message, setMessage] = useState("Tell us a little about what is on their mind.");
 
   async function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -66,8 +50,7 @@ export default function BookFinder() {
   function applySuggestedSearch(search: string) {
     setQuery(search);
     setResults([]);
-    setMessage("");
-    setOutcome({ suggestions: [] });
+    setMessage("Ready when you are—choose Find Books to explore this idea.");
   }
 
   return (
@@ -84,12 +67,26 @@ export default function BookFinder() {
         </form>
         <div className="suggestions" aria-label="Suggested searches"><span>Try a story about</span>{suggestedSearches.map((search) => <button type="button" key={search} onClick={() => applySuggestedSearch(search)}>{search}</button>)}</div>
       </section>
-      <section className="results-shell" aria-label="Recommendations" aria-live="polite">
-        <div className="section-ornament" aria-hidden="true"><span /><ResonanceWaves /><span /></div>
-        {message && <div className="results-heading"><p className="result-message" role="status">{message}</p></div>}
-        {isLoading ? <div className="loading-state" role="status"><div className="loading-mark"><Image src="/resonance-logo.svg" alt="" width={58} height={65} /><ResonanceWaves /></div><p>Finding meaningful stories...</p></div> : results.length ? (
-          <><div className="results-heading"><h2>{results.length === 1 ? "One book to explore" : `${results.length} books to explore`}</h2></div><div className="book-grid">{results.map((book) => <BookRecommendation book={book} key={book.id} />)}</div></>
-        ) : <OutcomePanel outcome={outcome} onRetry={() => document.querySelector<HTMLButtonElement>(".search-actions button")?.click()} onSuggestion={applySuggestedSearch} />}
+      <section className="results-shell" aria-labelledby="results-title" aria-live="polite">
+        <div className="results-heading"><div><p className="eyebrow">Your book list</p><h2 id="results-title">A place to begin</h2></div><p className="result-message" role="status">{message}</p></div>
+        {isLoading ? <div className="empty-state">Gathering a thoughtful selection…</div> : results.length ? (
+          <div className="book-grid">
+            {results.map((book) => <article className="book-card" key={book.id}>
+              <div className="book-spine" aria-hidden="true"><span>{book.title.slice(0, 1)}</span></div>
+              <div className="book-details">
+                <p className="book-meta">{ageLabel(book)}{book.rating ? ` · ${book.rating}/5` : ""}</p><h3>{book.title}</h3><p className="author">by {book.author}</p><p className="description">{book.description.trim()}</p>
+                <p className="reason"><span className="explanation-label">{book.explanationSource === "demo" ? "Demo explanation" : book.explanationSource === "fallback" ? "ML fallback" : "Personalized explanation"}</span>{book.explanation.replace(/^Demo explanation:\s*/, "")}</p>
+                <div className="book-actions">
+                  <a href={book.purchaseLink} target="_blank" rel="noreferrer">View book <span aria-hidden="true">→</span></a>
+                  <a className="library-link" href={worldCatUrl(book)} target="_blank" rel="noreferrer" aria-label={`Find ${book.title} by ${book.author} at a library (opens in a new tab)`}>
+                    <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M4 21h16M6 18V9h12v9M5 9h14L12 3 5 9Zm4 2h2v5H9v-5Zm4 0h2v5h-2v-5Z" fill="currentColor" /></svg>
+                    <span>Find at a library</span><span className="sr-only"> (opens in a new tab)</span>
+                  </a>
+                </div>
+              </div>
+            </article>)}
+          </div>
+        ) : <div className="empty-state">Your recommendations will appear here after you search.</div>}
       </section>
     </main>
   );
