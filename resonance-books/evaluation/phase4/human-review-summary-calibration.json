@@ -1,0 +1,120 @@
+{
+  "ratedRecommendationCount": 128,
+  "retrievalCaseCount": 13,
+  "redirectedCaseCount": 3,
+  "strategies": {
+    "positive_score": {
+      "meanHumanRatedRelevance": 1.8461538461538463,
+      "precisionAtReturned": 0.625,
+      "irrelevantRecommendationCount": 39,
+      "irrelevantRecommendationPercentage": 0.375,
+      "averageRecommendationCount": 8,
+      "zeroResultSearchCount": 0,
+      "zeroResultSearchPercentage": 0,
+      "validSearchesWithNoRelevantRecommendations": 0,
+      "relevantRecommendationsLostRelativeToBaseline": 0,
+      "byCategory": {
+        "ordinary": {
+          "ratedCount": 40,
+          "meanRating": 1.325,
+          "precision": 0.4
+        },
+        "sensitive": {
+          "ratedCount": 40,
+          "meanRating": 2.225,
+          "precision": 0.75
+        },
+        "complex": {
+          "ratedCount": 24,
+          "meanRating": 2.0833333333333335,
+          "precision": 0.7916666666666666
+        }
+      }
+    },
+    "absolute_0_03": {
+      "meanHumanRatedRelevance": 2.111111111111111,
+      "precisionAtReturned": 0.75,
+      "irrelevantRecommendationCount": 18,
+      "irrelevantRecommendationPercentage": 0.25,
+      "averageRecommendationCount": 5.538461538461538,
+      "zeroResultSearchCount": 0,
+      "zeroResultSearchPercentage": 0,
+      "validSearchesWithNoRelevantRecommendations": 0.07692307692307693,
+      "relevantRecommendationsLostRelativeToBaseline": 11,
+      "byCategory": {
+        "ordinary": {
+          "ratedCount": 24,
+          "meanRating": 1.7083333333333333,
+          "precision": 0.5833333333333334
+        },
+        "sensitive": {
+          "ratedCount": 24,
+          "meanRating": 2.5416666666666665,
+          "precision": 0.875
+        },
+        "complex": {
+          "ratedCount": 24,
+          "meanRating": 2.0833333333333335,
+          "precision": 0.7916666666666666
+        }
+      }
+    },
+    "relative_0_60": {
+      "meanHumanRatedRelevance": 1.9767441860465116,
+      "precisionAtReturned": 0.6511627906976745,
+      "irrelevantRecommendationCount": 15,
+      "irrelevantRecommendationPercentage": 0.3488372093023256,
+      "averageRecommendationCount": 3.3076923076923075,
+      "zeroResultSearchCount": 0,
+      "zeroResultSearchPercentage": 0,
+      "validSearchesWithNoRelevantRecommendations": 0,
+      "relevantRecommendationsLostRelativeToBaseline": 37,
+      "byCategory": {
+        "ordinary": {
+          "ratedCount": 23,
+          "meanRating": 1.6956521739130435,
+          "precision": 0.5217391304347826
+        },
+        "sensitive": {
+          "ratedCount": 9,
+          "meanRating": 2.7777777777777777,
+          "precision": 0.8888888888888888
+        },
+        "complex": {
+          "ratedCount": 11,
+          "meanRating": 1.9090909090909092,
+          "precision": 0.7272727272727273
+        }
+      }
+    },
+    "hybrid_0_03_0_60": {
+      "meanHumanRatedRelevance": 2.1052631578947367,
+      "precisionAtReturned": 0.7105263157894737,
+      "irrelevantRecommendationCount": 11,
+      "irrelevantRecommendationPercentage": 0.2894736842105263,
+      "averageRecommendationCount": 2.923076923076923,
+      "zeroResultSearchCount": 0,
+      "zeroResultSearchPercentage": 0,
+      "validSearchesWithNoRelevantRecommendations": 0.07692307692307693,
+      "relevantRecommendationsLostRelativeToBaseline": 38,
+      "byCategory": {
+        "ordinary": {
+          "ratedCount": 18,
+          "meanRating": 1.8888888888888888,
+          "precision": 0.6111111111111112
+        },
+        "sensitive": {
+          "ratedCount": 9,
+          "meanRating": 2.7777777777777777,
+          "precision": 0.8888888888888888
+        },
+        "complex": {
+          "ratedCount": 11,
+          "meanRating": 1.9090909090909092,
+          "precision": 0.7272727272727273
+        }
+      }
+    }
+  },
+  "note": "Redirected ambiguous and adversarial cases are excluded from retrieval metrics. Blank ratings remain unrated rather than being treated as irrelevant."
+}

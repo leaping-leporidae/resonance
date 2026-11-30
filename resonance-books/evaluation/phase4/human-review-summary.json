@@ -1,0 +1,56 @@
+{
+  "ratedRecommendationCount": 0,
+  "retrievalCaseCount": 16,
+  "redirectedCaseCount": 5,
+  "strategies": {
+    "positive_score": {
+      "meanHumanRatedRelevance": null,
+      "precisionAtReturned": null,
+      "irrelevantRecommendationCount": 0,
+      "irrelevantRecommendationPercentage": null,
+      "averageRecommendationCount": 8,
+      "zeroResultSearchCount": 0,
+      "zeroResultSearchPercentage": 0,
+      "validSearchesWithNoRelevantRecommendations": null,
+      "relevantRecommendationsLostRelativeToBaseline": 0,
+      "byCategory": {}
+    },
+    "absolute_0_03": {
+      "meanHumanRatedRelevance": null,
+      "precisionAtReturned": null,
+      "irrelevantRecommendationCount": 0,
+      "irrelevantRecommendationPercentage": null,
+      "averageRecommendationCount": 5.8125,
+      "zeroResultSearchCount": 0,
+      "zeroResultSearchPercentage": 0,
+      "validSearchesWithNoRelevantRecommendations": null,
+      "relevantRecommendationsLostRelativeToBaseline": 0,
+      "byCategory": {}
+    },
+    "relative_0_60": {
+      "meanHumanRatedRelevance": null,
+      "precisionAtReturned": null,
+      "irrelevantRecommendationCount": 0,
+      "irrelevantRecommendationPercentage": null,
+      "averageRecommendationCount": 3.3125,
+      "zeroResultSearchCount": 0,
+      "zeroResultSearchPercentage": 0,
+      "validSearchesWithNoRelevantRecommendations": null,
+      "relevantRecommendationsLostRelativeToBaseline": 0,
+      "byCategory": {}
+    },
+    "hybrid_0_03_0_60": {
+      "meanHumanRatedRelevance": null,
+      "precisionAtReturned": null,
+      "irrelevantRecommendationCount": 0,
+      "irrelevantRecommendationPercentage": null,
+      "averageRecommendationCount": 3,
+      "zeroResultSearchCount": 0,
+      "zeroResultSearchPercentage": 0,
+      "validSearchesWithNoRelevantRecommendations": null,
+      "relevantRecommendationsLostRelativeToBaseline": 0,
+      "byCategory": {}
+    }
+  },
+  "note": "Redirected ambiguous and adversarial cases are excluded from retrieval metrics. Blank ratings remain unrated rather than being treated as irrelevant."
+}

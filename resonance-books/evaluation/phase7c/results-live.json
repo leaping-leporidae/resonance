@@ -1,0 +1,189 @@
+{
+  "rows": [
+    {
+      "id": "O1",
+      "c": "ordinary",
+      "q": "Books for a child joining a soccer team for the first time",
+      "a": 7,
+      "e": "valid",
+      "status": 200,
+      "actual": "valid",
+      "count": 8,
+      "state": null,
+      "sources": [
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback"
+      ],
+      "summary": {
+        "liveCount": 0,
+        "fallbackCount": 8,
+        "rejectionCounts": {
+          "invalid_intent_term_reference": 1,
+          "missing_explanation": 7
+        },
+        "fullResponseFallback": false
+      },
+      "latencyMs": 3998.92
+    },
+    {
+      "id": "O2",
+      "c": "ordinary",
+      "q": "Stories about learning to ride a bicycle",
+      "a": 5,
+      "e": "valid",
+      "status": 200,
+      "actual": "valid",
+      "count": 8,
+      "state": null,
+      "sources": [
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback",
+        "live",
+        "fallback",
+        "fallback",
+        "fallback"
+      ],
+      "summary": {
+        "liveCount": 1,
+        "fallbackCount": 7,
+        "rejectionCounts": {
+          "insufficient_lexical_support": 7,
+          "therapeutic_developmental_causal_or_efficacy_claim": 2
+        },
+        "fullResponseFallback": false
+      },
+      "latencyMs": 10420.17
+    },
+    {
+      "id": "O3",
+      "c": "ordinary",
+      "q": "A child visiting cousins for the summer",
+      "a": 8,
+      "e": "valid",
+      "status": 200,
+      "actual": "valid",
+      "count": 8,
+      "state": null,
+      "sources": [
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback"
+      ],
+      "summary": {
+        "liveCount": 0,
+        "fallbackCount": 8,
+        "rejectionCounts": {
+          "invalid_intent_term_reference": 3,
+          "insufficient_lexical_support": 2,
+          "missing_explanation": 5
+        },
+        "fullResponseFallback": false
+      },
+      "latencyMs": 6567.36
+    },
+    {
+      "id": "O4",
+      "c": "ordinary",
+      "q": "Starting an after-school art club",
+      "a": 6,
+      "e": "valid",
+      "status": 200,
+      "actual": "valid",
+      "count": 8,
+      "state": null,
+      "sources": [
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback",
+        "live"
+      ],
+      "summary": {
+        "liveCount": 1,
+        "fallbackCount": 7,
+        "rejectionCounts": {
+          "therapeutic_developmental_causal_or_efficacy_claim": 1,
+          "insufficient_lexical_support": 6
+        },
+        "fullResponseFallback": false
+      },
+      "latencyMs": 9422.78
+    },
+    {
+      "id": "O5",
+      "c": "ordinary",
+      "q": "Feeling shy at a birthday party",
+      "a": 7,
+      "e": "valid",
+      "status": 200,
+      "actual": "valid",
+      "count": 6,
+      "state": null,
+      "sources": [
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback"
+      ],
+      "summary": {
+        "liveCount": 0,
+        "fallbackCount": 6,
+        "rejectionCounts": {
+          "insufficient_lexical_support": 5,
+          "therapeutic_developmental_causal_or_efficacy_claim": 1,
+          "missing_explanation": 1
+        },
+        "fullResponseFallback": false
+      },
+      "latencyMs": 8083.08
+    },
+    {
+      "id": "O6",
+      "c": "ordinary",
+      "q": "Learning to care for a new pet",
+      "a": 5,
+      "e": "valid",
+      "status": 200,
+      "actual": "valid",
+      "count": 8,
+      "state": null,
+      "sources": [
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback"
+      ],
+      "summary": {
+        "liveCount": 0,
+        "fallbackCount": 8,
+        "rejectionCounts": {
+          "insufficient_lexical_support": 8
+        },
+        "fullResponseFallback": false
+      },
+      "latencyMs": 9176.61
+    }
+  ]
+}
