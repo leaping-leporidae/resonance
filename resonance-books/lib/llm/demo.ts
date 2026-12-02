@@ -39,6 +39,6 @@ export class DemoLlmService implements LlmService {
     return { explanations: books.map((book) => {
       const explanation = groundedFallbackExplanation(book, intent);
       return { ...explanation, text: `Demo explanation: ${explanation.text}` };
-    }), diagnostics: [], batchFailure: false };
+    }), templateCandidates: [], diagnostics: [], batchFailure: false };
   }
 }

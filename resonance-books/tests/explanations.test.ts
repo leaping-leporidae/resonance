@@ -65,6 +65,37 @@ test("requires lexical support between selected evidence and the sanitized thema
   assert.ok(parsed.diagnostics[0].reasons.includes("insufficient_lexical_support"));
 });
 
+test("recovers a deterministic template candidate only when valid references fail the wording-support check", () => {
+  const parsed = parseExplanations(response({ personalizedExplanation: "A gentle choice for your family." }), [schoolBook], schoolIntent);
+  assert.equal(parsed.explanations.length, 0);
+  assert.equal(parsed.templateCandidates.length, 1);
+  assert.deepEqual(parsed.templateCandidates[0], {
+    bookId: schoolBook.id,
+    thematicConnection: "school",
+    evidence: { field: "description", excerpt: schoolExcerpt },
+    groundingType: "direct",
+  });
+  assert.deepEqual(parsed.diagnostics[0].reasons, ["missing_or_invalid_supporting_evidence"]);
+});
+
+test("does not permit template recovery for prohibited claims, invalid references, or unsupported themes", () => {
+  const claim = parseExplanations(response({ personalizedExplanation: "This story cures fear through the school theme." }), [schoolBook], schoolIntent);
+  assert.equal(claim.templateCandidates.length, 0);
+  assert.ok(claim.diagnostics[0].reasons.includes("therapeutic_developmental_causal_or_efficacy_claim"));
+
+  const invalidEvidence = parseExplanations(response({ personalizedExplanation: "A gentle choice for your family.", evidenceIds: ["book-904:e99"] }), [schoolBook], schoolIntent);
+  assert.equal(invalidEvidence.templateCandidates.length, 0);
+
+  const unsupportedIntent = { ...schoolIntent, themes: ["dinosaurs"], emotions: [], keywords: [] };
+  const unsupported = parseExplanations(response({ personalizedExplanation: "A gentle choice for your family.", intentTermIds: [prepareIntentTerms(unsupportedIntent)[0].id] }), [schoolBook], unsupportedIntent);
+  assert.equal(unsupported.templateCandidates.length, 0);
+
+  const duplicate = response({ personalizedExplanation: "A gentle choice for your family." });
+  duplicate.explanations.push({ ...duplicate.explanations[0] });
+  const duplicateParsed = parseExplanations(duplicate, [schoolBook], schoolIntent);
+  assert.equal(duplicateParsed.templateCandidates.length, 0);
+});
+
 test("permits a reviewed indirect classroom-to-school connection but rejects unrelated concepts", () => {
   const book: Book = { ...schoolBook, id: "indirect-school", description: "A child enters an unfamiliar classroom.", descriptionNormalized: "a child enters an unfamiliar classroom" };
   const evidenceId = prepareEvidence([book])[0].id;
@@ -171,7 +202,7 @@ test("workflow retains valid live explanations while falling back only invalid o
     async interpretSearch() { return schoolIntent; },
     async explainRecommendations({ books: retrieved, intent }) {
       const first = groundedFallbackExplanation(retrieved[0], intent);
-      return { explanations: [{ ...first, text: `The description mentions “${first.evidence.excerpt}” for the ${first.thematicConnection} theme.` }], diagnostics: retrieved.slice(1).map((book) => ({ bookId: book.id, reasons: ["missing_explanation" as const] })), batchFailure: false };
+      return { explanations: [{ ...first, text: `The description mentions “${first.evidence.excerpt}” for the ${first.thematicConnection} theme.` }], templateCandidates: [], diagnostics: retrieved.slice(1).map((book) => ({ bookId: book.id, reasons: ["missing_explanation" as const] })), batchFailure: false };
     },
   };
   const result = await runRecommendationWorkflow({ query: "Starting school", age: 7, service, mode: "live" });
@@ -179,5 +210,29 @@ test("workflow retains valid live explanations while falling back only invalid o
   assert.ok(result.recommendations.slice(1).every((book) => book.explanationSource === "fallback"));
   assert.equal(result.explanationSummary?.liveCount, 1);
   assert.equal(result.explanationSummary?.fallbackCount, result.recommendations.length - 1);
-  assert.match(result.notice ?? "", /Some personalized explanations/);
+  assert.equal(result.notice, undefined);
+});
+
+test("workflow presents all three explanation tiers without validation-failure copy", async () => {
+  const service: LlmService = {
+    async interpretSearch() { return schoolIntent; },
+    async explainRecommendations({ books: retrieved, intent }) {
+      const valid = groundedFallbackExplanation(retrieved[0], intent);
+      const templated = groundedFallbackExplanation(retrieved[1], intent);
+      return {
+        explanations: [{ ...valid, text: `This description connects with the ${valid.thematicConnection} theme.` }],
+        templateCandidates: [{ ...templated, groundingType: "direct" }],
+        diagnostics: [{ bookId: retrieved[1].id, reasons: ["missing_or_invalid_supporting_evidence"] }],
+        batchFailure: false,
+      };
+    },
+  };
+  const result = await runRecommendationWorkflow({ query: "Starting school", age: 7, service, mode: "live" });
+  assert.equal(result.recommendations[0].explanationSource, "live");
+  assert.equal(result.recommendations[1].explanationSource, "template");
+  assert.match(result.recommendations[1].explanation, /theme/);
+  assert.ok(result.recommendations.slice(2).every((book) => book.explanationSource === "fallback"));
+  assert.equal(result.explanationSummary?.liveCount, 1);
+  assert.equal(result.explanationSummary?.templateCount, 1);
+  assert.equal(result.notice, undefined);
 });

@@ -1,6 +1,6 @@
 import { books, type Book } from "@/lib/books";
 import { createLlmService, type LlmMode } from "@/lib/llm/service";
-import { groundedFallbackExplanation } from "@/lib/explanation-grounding";
+import { groundedFallbackExplanation, templateExplanation } from "@/lib/explanation-grounding";
 import { fallbackIntent, preRouteIntent, redirectIntent } from "@/lib/search-intent";
 import type { ExplanationRejectionReason, ExplanationSource, LlmService, SearchIntent } from "@/lib/llm/types";
 import { findBooks, type Recommendation } from "@/lib/recommendations";
@@ -12,7 +12,7 @@ export type WorkflowResult = {
   mode: LlmMode;
   notice?: string;
   state?: "insufficient_relevance";
-  explanationSummary?: { liveCount: number; fallbackCount: number; rejectionCounts: Partial<Record<ExplanationRejectionReason, number>>; fullResponseFallback: boolean };
+  explanationSummary?: { liveCount: number; templateCount: number; fallbackCount: number; rejectionCounts: Partial<Record<ExplanationRejectionReason, number>>; fullResponseFallback: boolean };
 };
 
 function assertBooksExist(recommendations: Recommendation[]): void {
@@ -58,26 +58,32 @@ export async function runRecommendationWorkflow(input: { query: string; age?: nu
   try {
     const generation = await configured.service.explainRecommendations({ intent, books: retrieved as Book[] });
     const explanationByBookId = new Map(generation.explanations.map((explanation) => [explanation.bookId, explanation.text]));
+    const templateByBookId = new Map(generation.templateCandidates.map((candidate) => [candidate.bookId, templateExplanation(candidate).text]));
     const rejectionCounts = generation.diagnostics.reduce<Partial<Record<ExplanationRejectionReason, number>>>((counts, entry) => {
       for (const reason of entry.reasons) counts[reason] = (counts[reason] ?? 0) + 1;
       return counts;
     }, {});
     const liveCount = explanationByBookId.size;
-    const fallbackCount = retrieved.length - liveCount;
+    const templateCount = templateByBookId.size;
+    const fallbackCount = retrieved.length - liveCount - templateCount;
     return {
-      recommendations: retrieved.map((book) => ({ ...book, explanation: explanationByBookId.get(book.id) ?? groundedFallbackExplanation(book, intent).text, explanationSource: explanationByBookId.has(book.id) ? configured.mode : "fallback" })),
+      recommendations: retrieved.map((book) => ({
+        ...book,
+        explanation: explanationByBookId.get(book.id) ?? templateByBookId.get(book.id) ?? groundedFallbackExplanation(book, intent).text,
+        explanationSource: explanationByBookId.has(book.id) ? configured.mode : templateByBookId.has(book.id) ? "template" : "fallback",
+      })),
       intent,
       mode: configured.mode,
-      ...(fallbackCount ? { notice: liveCount ? "Some personalized explanations could not be validated, so grounded catalog explanations are shown for those books." : "The ML matches are available, but personalized explanations could not be generated." } : {}),
-      explanationSummary: { liveCount, fallbackCount, rejectionCounts, fullResponseFallback: generation.batchFailure },
+      ...(generation.batchFailure ? { notice: "Personalized explanations are temporarily unavailable; the catalog matches remain available." } : {}),
+      explanationSummary: { liveCount, templateCount, fallbackCount, rejectionCounts, fullResponseFallback: generation.batchFailure },
     };
   } catch {
     return {
       recommendations: retrieved.map((book) => ({ ...book, explanation: groundedFallbackExplanation(book, intent).text, explanationSource: "fallback" })),
       intent,
       mode: configured.mode,
-      notice: "The ML matches are available, but personalized explanations could not be generated.",
-      explanationSummary: { liveCount: 0, fallbackCount: retrieved.length, rejectionCounts: { batch_validation_failure: 1 }, fullResponseFallback: true },
+      notice: "Personalized explanations are temporarily unavailable; the catalog matches remain available.",
+      explanationSummary: { liveCount: 0, templateCount: 0, fallbackCount: retrieved.length, rejectionCounts: { batch_validation_failure: 1 }, fullResponseFallback: true },
     };
   }
 }

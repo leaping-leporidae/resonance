@@ -1,5 +1,5 @@
 import type { Book } from "@/lib/books";
-import type { Explanation, PreparedEvidence, PreparedIntentTerm, SearchIntent } from "@/lib/llm/types";
+import type { Explanation, PreparedEvidence, PreparedIntentTerm, SearchIntent, TemplateExplanationCandidate } from "@/lib/llm/types";
 
 function firstExcerpt(description: string): string {
   const cleaned = description.trim().replace(/\s+/g, " ");
@@ -38,5 +38,20 @@ export function groundedFallbackExplanation(book: Book, intent: SearchIntent): E
     text: `This catalog record was matched using its available description and the search theme “${thematicConnection}.”`,
     thematicConnection,
     evidence: { field: "description", excerpt },
+  };
+}
+
+/**
+ * Fixed wording for an independently grounded evidence/intent pair when only
+ * the provider's free-form wording failed validation. It never uses that
+ * rejected prose or makes an outcome, age, or plot claim.
+ */
+export function templateExplanation(candidate: TemplateExplanationCandidate): Explanation {
+  return {
+    bookId: candidate.bookId,
+    text: `This story connects with the theme “${candidate.thematicConnection}” in your search.`,
+    thematicConnection: candidate.thematicConnection,
+    evidence: candidate.evidence,
+    groundingType: candidate.groundingType,
   };
 }

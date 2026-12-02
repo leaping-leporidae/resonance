@@ -23,7 +23,7 @@ function serviceFor(intent: SearchIntent, captured?: { interpretationInput?: unk
     },
     async explainRecommendations(input) {
       if (captured) captured.explanationInput = input;
-      return { explanations: input.books.map((book): Explanation => groundedFallbackExplanation(book, input.intent)), diagnostics: [], batchFailure: false };
+      return { explanations: input.books.map((book): Explanation => groundedFallbackExplanation(book, input.intent)), templateCandidates: [], diagnostics: [], batchFailure: false };
     },
   };
 }

@@ -19,9 +19,15 @@ function ageLabel(book: AgentRecommendation) {
 
 function explanationCopy(book: AgentRecommendation) {
   if (book.explanationSource === "fallback") {
-    return { text: "This book was selected because its description shares themes with your search." };
+    return { text: "This book is included based on its available catalog description." };
   }
   return { text: book.explanation.replace(/^Demo explanation:\s*/, "") };
+}
+
+function explanationSourceLabel(source: AgentRecommendation["explanationSource"]) {
+  if (source === "template") return "Matched to your search";
+  if (source === "fallback") return "From the book's description";
+  return "Personalized explanation";
 }
 
 function BookCover({ tone, decorative = false }: { tone: string; decorative?: boolean }) {
@@ -46,6 +52,7 @@ export default function BookRecommendation({ book }: { book: AgentRecommendation
   const closeRef = useRef<HTMLButtonElement>(null);
   const tone = stableTone(book.id);
   const explanation = explanationCopy(book);
+  const sourceLabel = explanationSourceLabel(book.explanationSource);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -68,6 +75,7 @@ export default function BookRecommendation({ book }: { book: AgentRecommendation
         <p className="author">by {book.author}</p>
         <div className="book-info-divider" />
         <section className="resonance-explanation" aria-label={`Why ${book.title} resonates`}>
+          <p className="explanation-source">{sourceLabel}</p>
           <h4>Why this story resonates</h4>
           <p>{explanation.text}</p>
         </section>
@@ -83,7 +91,7 @@ export default function BookRecommendation({ book }: { book: AgentRecommendation
           <p className="book-meta">{ageLabel(book)}{book.rating ? ` · ${book.rating}/5 rating` : ""}</p>
           <h2 id={`book-title-${book.id}`}>{book.title}</h2>
           <p className="author">by {book.author}</p>
-          <section className="resonance-explanation"><h3>Why this story resonates</h3><p>{explanation.text}</p></section>
+          <section className="resonance-explanation"><p className="explanation-source">{sourceLabel}</p><h3>Why this story resonates</h3><p>{explanation.text}</p></section>
           <section className="dialog-about"><h3>About this book</h3><p>{book.description.trim()}</p></section>
           <ExternalActions book={book} />
         </div>

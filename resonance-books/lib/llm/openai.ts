@@ -55,14 +55,22 @@ function diagnostic(bookId: unknown, reasons: ExplanationRejectionReason[]): Exp
 
 export function parseExplanations(value: unknown, books: Book[], intent: SearchIntent): ExplanationGenerationResult {
   if (!value || typeof value !== "object" || !Array.isArray((value as { explanations?: unknown }).explanations)) {
-    return { explanations: [], diagnostics: [diagnostic(undefined, ["invalid_response_structure", "batch_validation_failure"])], batchFailure: true };
+    return { explanations: [], templateCandidates: [], diagnostics: [diagnostic(undefined, ["invalid_response_structure", "batch_validation_failure"])], batchFailure: true };
   }
   const explanations = (value as { explanations: unknown[] }).explanations;
   const booksById = new Map(books.map((book) => [book.id, book]));
   const evidenceById = new Map(prepareEvidence(books).map((evidence) => [evidence.id, evidence]));
   const intentTermById = new Map(prepareIntentTerms(intent).map((term) => [term.id, term]));
+  const claimedBookIdCounts = new Map<string, number>();
+  for (const item of explanations) {
+    if (item && typeof item === "object" && typeof (item as { bookId?: unknown }).bookId === "string") {
+      const bookId = (item as { bookId: string }).bookId;
+      claimedBookIdCounts.set(bookId, (claimedBookIdCounts.get(bookId) ?? 0) + 1);
+    }
+  }
   const seen = new Set<string>();
   const parsed: Explanation[] = [];
+  const templateCandidates: ExplanationGenerationResult["templateCandidates"] = [];
   const diagnostics: ExplanationDiagnostic[] = [];
   for (const item of explanations) {
     if (!item || typeof item !== "object") {
@@ -95,12 +103,26 @@ export function parseExplanations(value: unknown, books: Book[], intent: SearchI
     if (groundingType !== "unsupported" && !hasGroundedWording(text, thematicConnection, groundingType)) reasons.push("missing_or_invalid_supporting_evidence");
     if (narrativeClaimPattern.test(text)) reasons.push("unsupported_factual_or_narrative_claim");
     if (outcomeClaimPattern.test(text)) reasons.push("therapeutic_developmental_causal_or_efficacy_claim");
-    if (reasons.length) { diagnostics.push(diagnostic(book.id, [...new Set(reasons)])); continue; }
+    const uniqueReasons = [...new Set(reasons)];
+    if (uniqueReasons.length) {
+      // A template is allowed only for a wording-support failure after every
+      // reference, structural, thematic, and claim check has independently passed.
+      if (uniqueReasons.length === 1 && uniqueReasons[0] === "missing_or_invalid_supporting_evidence" && claimedBookIdCounts.get(book.id) === 1 && selectedEvidence[0] && selectedTerms[0] && groundingType !== "unsupported") {
+        templateCandidates.push({
+          bookId: book.id,
+          thematicConnection,
+          evidence: { field: "description", excerpt },
+          groundingType: groundingType as "direct" | "controlled_thematic",
+        });
+      }
+      diagnostics.push(diagnostic(book.id, uniqueReasons));
+      continue;
+    }
     seen.add(book.id);
     parsed.push({ bookId: book.id, text, thematicConnection, evidence: { field: "description" as const, excerpt }, groundingType: groundingType as "direct" | "controlled_thematic" });
   }
   for (const book of books) if (!seen.has(book.id) && !diagnostics.some((entry) => entry.bookId === book.id)) diagnostics.push(diagnostic(book.id, ["missing_explanation"]));
-  return { explanations: parsed, diagnostics, batchFailure: false };
+  return { explanations: parsed, templateCandidates, diagnostics, batchFailure: false };
 }
 
 export class OpenAiLlmService implements LlmService {
@@ -130,7 +152,7 @@ export class OpenAiLlmService implements LlmService {
     try {
       return parseExplanations(JSON.parse(response.output_text), books, intent);
     } catch {
-      return { explanations: [], diagnostics: [diagnostic(undefined, ["invalid_response_structure", "batch_validation_failure"])], batchFailure: true };
+      return { explanations: [], templateCandidates: [], diagnostics: [diagnostic(undefined, ["invalid_response_structure", "batch_validation_failure"])], batchFailure: true };
     }
   }
 }

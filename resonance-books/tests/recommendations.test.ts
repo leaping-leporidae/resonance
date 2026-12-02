@@ -108,7 +108,7 @@ test("live, demo, and provider-failure fallback share the submitted-age eligibil
   };
   const liveService: LlmService = {
     async interpretSearch() { return intent; },
-    async explainRecommendations({ books: retrieved, intent: currentIntent }) { return { explanations: retrieved.map((book) => groundedFallbackExplanation(book, currentIntent)), diagnostics: [], batchFailure: false }; },
+    async explainRecommendations({ books: retrieved, intent: currentIntent }) { return { explanations: retrieved.map((book) => groundedFallbackExplanation(book, currentIntent)), templateCandidates: [], diagnostics: [], batchFailure: false }; },
   };
   const failingService: LlmService = {
     async interpretSearch() { throw new Error("provider unavailable"); },

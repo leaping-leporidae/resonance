@@ -29,7 +29,7 @@ export type Explanation = {
 export type PreparedEvidence = { id: string; bookId: string; excerpt: string };
 export type PreparedIntentTerm = { id: string; value: string };
 
-export type ExplanationSource = "demo" | "live" | "fallback";
+export type ExplanationSource = "demo" | "live" | "template" | "fallback";
 
 export const explanationRejectionReasons = [
   "invalid_or_unknown_book_id",
@@ -50,8 +50,22 @@ export const explanationRejectionReasons = [
 ] as const;
 export type ExplanationRejectionReason = (typeof explanationRejectionReasons)[number];
 export type ExplanationDiagnostic = { bookId?: string; reasons: ExplanationRejectionReason[] };
+/**
+ * A reference pair the application has independently verified, while the
+ * provider's prose remains rejected. The prose is deliberately not retained.
+ */
+export type TemplateExplanationCandidate = {
+  bookId: string;
+  thematicConnection: string;
+  evidence: {
+    field: "description";
+    excerpt: string;
+  };
+  groundingType: Exclude<GroundingType, "unsupported">;
+};
 export type ExplanationGenerationResult = {
   explanations: Explanation[];
+  templateCandidates: TemplateExplanationCandidate[];
   diagnostics: ExplanationDiagnostic[];
   batchFailure: boolean;
 };
