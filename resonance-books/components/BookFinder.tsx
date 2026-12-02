@@ -87,7 +87,7 @@ export default function BookFinder() {
       <section className="results-shell" aria-label="Recommendations" aria-live="polite">
         <div className="section-ornament" aria-hidden="true"><span /><ResonanceWaves /><span /></div>
         {message && <div className="results-heading"><p className="result-message" role="status">{message}</p></div>}
-        {isLoading ? <div className="loading-state" role="status"><div className="loading-mark"><Image src="/resonance-logo.svg" alt="" width={58} height={65} /><ResonanceWaves /></div><p>Finding meaningful stories...</p></div> : results.length ? (
+        {isLoading ? <div className="loading-state" role="status"><div className="loading-mark"><Image src="/resonance-logo.svg" alt="" width={58} height={65} /><ResonanceWaves animateSegments /></div><p>Finding meaningful stories...</p></div> : results.length ? (
           <><div className="results-heading"><h2>{results.length === 1 ? "One book to explore" : `${results.length} books to explore`}</h2></div><div className="book-grid">{results.map((book) => <BookRecommendation book={book} key={book.id} />)}</div></>
         ) : <OutcomePanel outcome={outcome} onRetry={() => document.querySelector<HTMLButtonElement>(".search-actions button")?.click()} onSuggestion={applySuggestedSearch} />}
       </section>
