@@ -19,9 +19,9 @@ function ageLabel(book: AgentRecommendation) {
 
 function explanationCopy(book: AgentRecommendation) {
   if (book.explanationSource === "fallback") {
-    return { text: "This book was selected because its description shares themes with your search.", source: "Based on the book’s catalog description." };
+    return { text: "This book was selected because its description shares themes with your search." };
   }
-  return { text: book.explanation.replace(/^Demo explanation:\s*/, ""), source: book.explanationSource === "demo" ? "Demo explanation" : "Personalized explanation" };
+  return { text: book.explanation.replace(/^Demo explanation:\s*/, "") };
 }
 
 function BookCover({ tone, decorative = false }: { tone: string; decorative?: boolean }) {
@@ -69,7 +69,6 @@ export default function BookRecommendation({ book }: { book: AgentRecommendation
         <div className="book-info-divider" />
         <section className="resonance-explanation" aria-label={`Why ${book.title} resonates`}>
           <h4>Why this story resonates</h4>
-          <p className="explanation-source">{explanation.source}</p>
           <p>{explanation.text}</p>
         </section>
         <button type="button" className="explore-button" onClick={() => setIsOpen(true)}>Explore this book <span aria-hidden="true">→</span></button>
@@ -84,7 +83,7 @@ export default function BookRecommendation({ book }: { book: AgentRecommendation
           <p className="book-meta">{ageLabel(book)}{book.rating ? ` · ${book.rating}/5 rating` : ""}</p>
           <h2 id={`book-title-${book.id}`}>{book.title}</h2>
           <p className="author">by {book.author}</p>
-          <section className="resonance-explanation"><h3>Why this story resonates</h3><p className="explanation-source">{explanation.source}</p><p>{explanation.text}</p></section>
+          <section className="resonance-explanation"><h3>Why this story resonates</h3><p>{explanation.text}</p></section>
           <section className="dialog-about"><h3>About this book</h3><p>{book.description.trim()}</p></section>
           <ExternalActions book={book} />
         </div>
