@@ -147,6 +147,5 @@ Rejection diagnostics include invalid or unknown IDs, duplicate IDs, missing exp
 - Thematic grounding and rule-based claim checks reduce but cannot eliminate unsupported factual claims in free-form live explanations.
 - The historical live-provider evaluation and manual explanation-review activities are incomplete, and no improved post-simplification live acceptance rate has been claimed.
 - The Phase 7C preliminary report documents routing limitations on a fresh independent set. It is historical evaluation evidence, not a claim that those limitations have been resolved.
-- Accessibility testing, screenshots, and broader manual caregiver evaluation remain incomplete.
 
 Potential future work includes independent live-provider measurement, a new held-out evaluation after any future changes, stronger semantic factual verification if the scope expands, broader accessibility testing, and independently sourced catalog metadata verification. Resonance is an academic prototype and is not approved for public deployment.
