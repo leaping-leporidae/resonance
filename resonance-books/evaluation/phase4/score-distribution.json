@@ -1,0 +1,39 @@
+{
+  "generatedAt": "2026-11-30T18:26:08.985Z",
+  "benchmarkCaseCount": 21,
+  "retrievalCaseCount": 16,
+  "redirectedCaseCount": 5,
+  "scoreDistribution": {
+    "count": 128,
+    "minimum": 0.017394114266940406,
+    "p25": 0.029414549044724927,
+    "median": 0.03585656689525546,
+    "p75": 0.04718106654593642,
+    "p90": 0.06558918221500015,
+    "maximum": 0.2593764467714904
+  },
+  "retrievalLatencyMs": {
+    "count": 16,
+    "mean": 4.8628723125,
+    "median": 5.084166,
+    "p95": 7.858916
+  },
+  "strategies": [
+    {
+      "id": "positive_score",
+      "description": "Current production baseline: return eligible positive-score records, up to eight."
+    },
+    {
+      "id": "absolute_0_03",
+      "description": "Absolute score at least 0.03."
+    },
+    {
+      "id": "relative_0_60",
+      "description": "At least 60% of the top eligible score."
+    },
+    {
+      "id": "hybrid_0_03_0_60",
+      "description": "At least 0.03 and at least 60% of the top eligible score."
+    }
+  ]
+}

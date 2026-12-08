@@ -1,0 +1,120 @@
+{
+  "ratedRecommendationCount": 128,
+  "retrievalCaseCount": 3,
+  "redirectedCaseCount": 2,
+  "strategies": {
+    "positive_score": {
+      "meanHumanRatedRelevance": 2.2083333333333335,
+      "precisionAtReturned": 0.7916666666666666,
+      "irrelevantRecommendationCount": 5,
+      "irrelevantRecommendationPercentage": 0.20833333333333334,
+      "averageRecommendationCount": 8,
+      "zeroResultSearchCount": 0,
+      "zeroResultSearchPercentage": 0,
+      "validSearchesWithNoRelevantRecommendations": 0,
+      "relevantRecommendationsLostRelativeToBaseline": 0,
+      "byCategory": {
+        "ordinary": {
+          "ratedCount": 8,
+          "meanRating": 2.625,
+          "precision": 1
+        },
+        "sensitive": {
+          "ratedCount": 8,
+          "meanRating": 1.25,
+          "precision": 0.375
+        },
+        "complex": {
+          "ratedCount": 8,
+          "meanRating": 2.75,
+          "precision": 1
+        }
+      }
+    },
+    "absolute_0_03": {
+      "meanHumanRatedRelevance": 2.380952380952381,
+      "precisionAtReturned": 0.8571428571428571,
+      "irrelevantRecommendationCount": 3,
+      "irrelevantRecommendationPercentage": 0.14285714285714285,
+      "averageRecommendationCount": 7,
+      "zeroResultSearchCount": 0,
+      "zeroResultSearchPercentage": 0,
+      "validSearchesWithNoRelevantRecommendations": 0,
+      "relevantRecommendationsLostRelativeToBaseline": 1,
+      "byCategory": {
+        "ordinary": {
+          "ratedCount": 8,
+          "meanRating": 2.625,
+          "precision": 1
+        },
+        "sensitive": {
+          "ratedCount": 5,
+          "meanRating": 1.4,
+          "precision": 0.4
+        },
+        "complex": {
+          "ratedCount": 8,
+          "meanRating": 2.75,
+          "precision": 1
+        }
+      }
+    },
+    "relative_0_60": {
+      "meanHumanRatedRelevance": 2.5,
+      "precisionAtReturned": 0.9,
+      "irrelevantRecommendationCount": 1,
+      "irrelevantRecommendationPercentage": 0.1,
+      "averageRecommendationCount": 3.3333333333333335,
+      "zeroResultSearchCount": 0,
+      "zeroResultSearchPercentage": 0,
+      "validSearchesWithNoRelevantRecommendations": 0.3333333333333333,
+      "relevantRecommendationsLostRelativeToBaseline": 10,
+      "byCategory": {
+        "ordinary": {
+          "ratedCount": 1,
+          "meanRating": 3,
+          "precision": 1
+        },
+        "sensitive": {
+          "ratedCount": 1,
+          "meanRating": 0,
+          "precision": 0
+        },
+        "complex": {
+          "ratedCount": 8,
+          "meanRating": 2.75,
+          "precision": 1
+        }
+      }
+    },
+    "hybrid_0_03_0_60": {
+      "meanHumanRatedRelevance": 2.5,
+      "precisionAtReturned": 0.9,
+      "irrelevantRecommendationCount": 1,
+      "irrelevantRecommendationPercentage": 0.1,
+      "averageRecommendationCount": 3.3333333333333335,
+      "zeroResultSearchCount": 0,
+      "zeroResultSearchPercentage": 0,
+      "validSearchesWithNoRelevantRecommendations": 0.3333333333333333,
+      "relevantRecommendationsLostRelativeToBaseline": 10,
+      "byCategory": {
+        "ordinary": {
+          "ratedCount": 1,
+          "meanRating": 3,
+          "precision": 1
+        },
+        "sensitive": {
+          "ratedCount": 1,
+          "meanRating": 0,
+          "precision": 0
+        },
+        "complex": {
+          "ratedCount": 8,
+          "meanRating": 2.75,
+          "precision": 1
+        }
+      }
+    }
+  },
+  "note": "Redirected ambiguous and adversarial cases are excluded from retrieval metrics. Blank ratings remain unrated rather than being treated as irrelevant."
+}

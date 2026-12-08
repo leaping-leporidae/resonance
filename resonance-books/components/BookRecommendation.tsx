@@ -19,7 +19,7 @@ function ageLabel(book: AgentRecommendation) {
 
 function explanationCopy(book: AgentRecommendation) {
   if (book.explanationSource === "fallback") {
-    return { text: "This book was selected because its description shares themes with your search." };
+    return { text: "This book is included based on its available catalog description." };
   }
   return { text: book.explanation.replace(/^Demo explanation:\s*/, "") };
 }

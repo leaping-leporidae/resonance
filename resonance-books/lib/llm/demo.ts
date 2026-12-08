@@ -1,5 +1,7 @@
 import type { Book } from "@/lib/books";
-import type { Explanation, LlmService, SearchInterpretation } from "@/lib/llm/types";
+import { groundedFallbackExplanation } from "@/lib/explanation-grounding";
+import { fallbackIntent } from "@/lib/search-intent";
+import type { ExplanationGenerationResult, LlmService, SearchIntent } from "@/lib/llm/types";
 
 type Mapping = { terms: string[]; primaryExperience: string; themes: string[]; emotions: string[]; keywords: string[] };
 
@@ -13,25 +15,30 @@ const mappings: Mapping[] = [
 function unique(values: string[]) { return [...new Set(values)]; }
 
 export class DemoLlmService implements LlmService {
-  async interpretSearch({ query }: { query: string; age?: number }): Promise<SearchInterpretation> {
+  async interpretSearch({ query }: { query: string }): Promise<SearchIntent> {
+    const safeIntent = fallbackIntent(query);
+    if (!safeIntent) throw new Error("The demo search intent was unavailable.");
+    if (safeIntent.status !== "valid") return safeIntent;
     const lowerQuery = query.toLowerCase();
     const matches = mappings.filter((mapping) => mapping.terms.some((term) => lowerQuery.includes(term)));
-    if (!matches.length) {
-      return { primaryExperience: "a child’s life experience", themes: ["support", "understanding"], emotions: ["mixed feelings"], keywords: unique(lowerQuery.match(/[a-z]{3,}/g) ?? []) };
-    }
+    if (!matches.length) return safeIntent;
+    const themes = unique(matches.flatMap((match) => match.themes));
+    const emotions = unique(matches.flatMap((match) => match.emotions));
+    const keywords = unique(matches.flatMap((match) => match.keywords));
     return {
-      primaryExperience: matches[0].primaryExperience,
-      themes: unique(matches.flatMap((match) => match.themes)),
-      emotions: unique(matches.flatMap((match) => match.emotions)),
-      keywords: unique(matches.flatMap((match) => match.keywords)),
+      ...safeIntent,
+      underlyingNeed: matches[0].primaryExperience,
+      themes,
+      emotions,
+      keywords,
+      retrievalQuery: [matches[0].primaryExperience, ...themes, ...emotions, ...keywords].join(" "),
     };
   }
 
-  async explainRecommendations({ interpretation, books }: { query: string; interpretation: SearchInterpretation; books: Book[] }): Promise<Explanation[]> {
-    const theme = interpretation.themes.slice(0, 2).join(" and ");
-    return books.map((book) => ({
-      bookId: book.id,
-      text: `Demo explanation: this book was retrieved from its description for themes of ${theme}, which may connect with ${interpretation.primaryExperience}.`,
-    }));
+  async explainRecommendations({ intent, books }: { intent: SearchIntent; books: Book[] }): Promise<ExplanationGenerationResult> {
+    return { explanations: books.map((book) => {
+      const explanation = groundedFallbackExplanation(book, intent);
+      return { ...explanation, text: `Demo explanation: ${explanation.text}` };
+    }), templateCandidates: [], diagnostics: [], batchFailure: false };
   }
 }
