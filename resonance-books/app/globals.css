@@ -185,3 +185,25 @@ button,textarea,select { font:inherit; } button,a { -webkit-tap-highlight-color:
   .shelf-book__spine { width:42px; }
   .shelf-book__spine span { font-size:.67rem; max-height:206px; }
 }
+
+/* Flat editorial illustration treatment */
+.bookshelf-rail { padding-bottom:0; }
+.shelf-book__spine { border:0; border-radius:5px; box-shadow:none; }
+.shelf-book__spine::before { border-bottom:0; border-left:2px solid color-mix(in srgb,white 38%,transparent); border-top:0; bottom:12px; left:11px; top:32px; }
+.shelf-book__spine span { align-items:center; display:flex; inset:0; justify-content:center; max-height:none; padding:8px 2px; position:absolute; text-align:center; }
+.shelf-book__cover { filter:none; }
+.bookshelf-explorer .shelf-book.is-selected .shelf-book__spine { opacity:0; }
+.book-cover--shelf { box-shadow:none; padding:20px 17px 18px; }
+.book-cover--shelf .book-page-edge { background:#eee6d7; bottom:0; right:-7px; top:7px; width:9px; }
+.book-cover--shelf .book-cover-inset { margin:32px 0 0; }
+.book-cover--shelf .cover-mark { stroke-width:1.45px; width:76px; }
+.book-cover--shelf .cover-copy { margin-top:auto; padding-bottom:13px; }
+.book-cover--shelf .cover-title { font-weight:500; -webkit-line-clamp:3; }
+.book-cover--shelf .cover-author { margin-top:12px; }
+.bookshelf-ledge { box-shadow:none; }
+
+@media (max-width:680px) {
+  .book-cover--shelf { padding:16px 14px 14px; }
+  .book-cover--shelf .book-cover-inset { margin-top:22px; }
+  .book-cover--shelf .cover-mark { width:62px; }
+}
