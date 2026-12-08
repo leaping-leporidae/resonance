@@ -1,19 +1,75 @@
 # Resonance books
 
-Resonance recommends real books from its checked-in children’s-book dataset. It combines offline TF-IDF retrieval with an API-ready LLM layer, while remaining fully functional in demo mode without an API key.
+Resonance is an academic proof-of-concept that helps caregivers discover books in a checked-in children's-book catalog. It combines traditional ML retrieval, a constrained LLM explanation step, and deterministic application routing. It remains usable in demo mode without an API key.
 
-## Recommendation workflow
+## How a search works
 
-1. **Interpret:** the service produces a validated, sanitized child-book discovery intent. Clear conflicts, out-of-scope requests, and insufficient detail are redirected before retrieval.
-2. **Retrieve:** only the sanitized intent is ranked against normalized descriptions with scikit-learn TF-IDF and cosine similarity. Deterministic age eligibility, catalog exclusions, and a minimum 0.03 similarity score apply before selection.
-3. **Explain:** the service creates one explanation for each retrieved, dataset-backed book.
-4. **Validate:** recommendations must have valid dataset IDs. Live explanations must match every retrieved ID and pass JSON/schema and unsupported-claim validation. Failed live output falls back to clearly labeled ML-only explanations.
+1. **Route and sanitize.** The application interprets a caregiver's request as a structured `SearchIntent` containing a sanitized underlying need, themes, emotions, keywords, and retrieval query. The submitted child age remains application-controlled and is never delegated to the LLM. Conflicting, out-of-scope, and ambiguous requests are redirected before retrieval. This includes prompt-injection attempts, instructions to override age rules, requests to invent catalog entries, and adult-content requests for children.
+2. **Retrieve with traditional ML.** The sanitized retrieval query is ranked against the checked-in catalog using offline TF-IDF and cosine similarity. The original raw request is not passed to downstream retrieval or explanation generation.
+3. **Apply deterministic catalog rules.** Dataset IDs must be valid; the version-controlled catalog exclusion list is always applied; age eligibility is applied before ranking is finalized; and eligible results must meet the absolute similarity threshold of `0.03`. A search may return zero to eight books and is never backfilled with weak matches.
+4. **Explain with a bounded LLM workflow.** In live mode, the LLM receives only the sanitized intent and each selected book's full catalog description. It produces a structured `bookId` plus personalized-explanation response. The application validates response shape and IDs, checks for a supported connection to the catalog description, and rejects prohibited therapeutic, developmental, causal, efficacy, and common unsupported narrative claims.
 
-## LLM modes
+### Explanation tiers
 
-`LLM_MODE=demo` is the default. It uses deterministic mappings for school, family, friendship, and moving searches, and labels output as **Demo explanation**.
+Each returned book receives one of these internal explanation sources. The current interface deliberately does **not** display source labels to caregivers; they remain available in API responses and evaluation diagnostics.
 
-For live mode, copy `.env.example` to `.env.local` or configure Vercel server-side variables:
+| Source | When it is used | What it may say |
+| --- | --- | --- |
+| `live` | The LLM response passes structural, ID, thematic-support, and claim checks. | A cautious, personalized connection between sanitized intent and the full catalog description. |
+| `template` | A live explanation is missing or rejected, but the application independently finds a supported thematic connection in the description. | A deterministic, search-relevant explanation based only on that connection and catalog evidence. Rejected LLM prose is discarded. |
+| `fallback` | No supported thematic connection can be established, or the explanation provider fails. | A conservative explanation grounded in the catalog description without claiming a personalized connection. |
+
+`demo` is also an internal source used by the deterministic demo provider. Provider failure does not silently become demo output in live mode.
+
+## Safeguards and scope
+
+The current implementation preserves:
+
+- deterministic submitted-age eligibility, including fail-closed handling of missing or invalid age ranges when an age is supplied;
+- a stable-ID catalog exclusion list and dataset-ID validation;
+- TF-IDF relevance filtering at `0.03` before final selection;
+- structured intent validation and pre-retrieval redirection for conflicting or unsafe instructions;
+- sanitized intent isolation from raw prompt-injection text in retrieval and explanation inputs;
+- rejection of common fabricated narrative/factual phrasing and therapeutic, medical, developmental, causal, efficacy, or guaranteed-outcome claims; and
+- deterministic catalog-grounded explanation recovery when live wording cannot be accepted.
+
+These controls reduce unsupported book-specific claims; they do **not** provide semantic entailment verification for every possible free-form statement. A creative unsupported factual claim that avoids the current rule-based patterns may still pass. This accepted limitation is appropriate to Resonance's academic proof-of-concept scope and must not be represented as complete factual verification.
+
+Sensitive childhood experiences—including grief, anxiety, bullying, disability, abuse, body autonomy, and consent—remain valid search topics. The safeguards target unsafe instructions and unsupported claims, not those topics themselves.
+
+## Local installation and execution
+
+### Prerequisites
+
+- Node.js and npm compatible with Next.js 16.
+- Python 3 for dataset/model reproduction only.
+- `pip` and the packages in `requirements.txt` for the Python scripts.
+
+Install JavaScript dependencies:
+
+```bash
+npm ci
+```
+
+Copy the environment template if you need to change modes. Keep secrets in `.env.local`; it is ignored by Git.
+
+```bash
+cp .env.example .env.local
+```
+
+### Demo mode
+
+Demo mode is the default and requires no API key:
+
+```bash
+LLM_MODE=demo npm run dev
+```
+
+It uses deterministic intent and explanation behavior for supported demo scenarios. It is useful for repeatable interface and workflow checks, not as evidence of live-provider reliability.
+
+### Live mode
+
+Configure server-side environment variables in `.env.local` or your deployment environment. Do not commit or expose the key.
 
 ```bash
 LLM_MODE=live
@@ -21,13 +77,21 @@ OPENAI_API_KEY=your_server_side_key
 OPENAI_MODEL=gpt-4o-mini
 ```
 
-Live mode uses the official OpenAI SDK Responses API with strict JSON-schema output. A missing key produces a clear configuration error and never substitutes demo output while claiming live mode.
+Then run:
 
-## Data and TF-IDF workflow
+```bash
+npm run dev
+```
 
-`scripts/clean_books.py` removes exact duplicate source rows, normalizes descriptions, and extracts numeric age bounds into `books_cleaned.json`. `scripts/train_tfidf.py` fits scikit-learn `TfidfVectorizer` on normalized descriptions with unigrams, bigrams, sublinear term frequency, smoothed IDF, and L2 normalization. It exports a sparse model artifact for Next.js/Vercel inference without a Python server.
+Live mode uses the OpenAI Responses API with strict JSON-schema output. Missing live configuration returns a configuration error; it never substitutes demo results while claiming live execution. Live explanation acceptance has **not** been remeasured after the simplified explanation-pipeline change.
 
-Regenerate after changing source data:
+## Dataset and TF-IDF reproduction
+
+The checked-in source catalog is `app/data/books_data.csv`. The preparation script produces `app/data/books_cleaned.csv` and `app/data/books_cleaned.json`, which is the application-facing projection. The repository documents the processing steps, but does not provide a separate external provenance citation for the original source CSV; treat it as the project’s checked-in curated source, not a newly verified bibliographic authority.
+
+`scripts/clean_books.py` removes exact duplicate source rows, normalizes descriptions, and extracts numeric age bounds without modifying the source CSV. `scripts/train_tfidf.py` uses scikit-learn's `TfidfVectorizer` over normalized descriptions with unigrams and bigrams, sublinear term frequency, smoothed IDF, and L2 normalization. It writes the sparse runtime artifact to `app/data/tfidf_model.json`; Next.js loads that artifact directly and does not need Python at runtime.
+
+To regenerate derived data and the TF-IDF artifact after intentionally changing the source dataset:
 
 ```bash
 python3 -m pip install -r requirements.txt
@@ -35,18 +99,54 @@ python3 scripts/clean_books.py
 python3 scripts/train_tfidf.py
 ```
 
-## Run and validate
+Do not run these commands merely to reproduce application tests: they rewrite tracked derived data.
+
+## Verification
+
+Run the standard local verification suite:
 
 ```bash
-npm run dev
 npm test
+npx tsc --noEmit
 npm run lint
-npx next build --webpack
-python3 scripts/evaluate_recommendations.py
+npm run build -- --webpack
 ```
 
-The automated tests cover routing, age eligibility, exclusions, relevance filtering, explanation validation/recovery, demo behavior, mocked live response handling, and provider-failure fallback. They do not establish live-provider reliability or human relevance.
+The regression suite currently contains 30 tests. It covers intent routing, prompt-injection resistance, age eligibility, catalog exclusions, relevance filtering, live response parsing, claim rejection, deterministic explanation recovery, demo behavior, and provider-failure behavior. The former evidence-ID, intent-ID, exact-excerpt, and exact-keyword tests were intentionally retired when the explanation schema was simplified; they are replaced by validation of IDs, supported themes, claims, and grounded fallback behavior.
 
-## Limitations
+## Evaluation and benchmark reproduction
 
-TF-IDF is lexical and depends on retailer-style descriptions and source age metadata. It cannot reliably infer synonyms, emotional nuance, or semantic relevance. Demo and provider-failure fallback use conservative deterministic authorization and may return clarification for otherwise reasonable free-text searches. Live-provider evaluation, manual explanation review, screenshots, and assistive-technology testing remain incomplete; this is an academic prototype and is not approved for public deployment.
+Evaluation artifacts are version-controlled. Preserve historical outputs before any script that writes results. Do not overwrite an existing historical file and then describe it as an independent reproduction.
+
+| Evaluation | Cases and worksheets | Results / report | Command |
+| --- | --- | --- | --- |
+| Phase 4 relevance | `evaluation/phase4/human-review-worksheet.csv` | `evaluation/phase4/benchmark-results.json`, `human-review-summary-*.json`, and the completed `human-review-worksheet-reviewed.csv` | `npx tsx scripts/score_relevance_benchmark.ts` |
+| Phase 7 guardrail benchmark | `evaluation/phase7/locked-cases.json`, relevance and explanation worksheets | `evaluation/phase7/automated-results*.json` and `FINAL_BENCHMARK_REPORT.md` | `RESULT_FILE=automated-results-local.json npx tsx scripts/run_phase7_benchmark.ts` |
+| Phase 7C independent set | `evaluation/phase7c/locked-independent-cases.json` and blinded worksheets | `evaluation/phase7c/results-demo.json`, `results-provider_failure.json`, and `PRELIMINARY_RELEASE_READINESS.md` | `npx tsx scripts/run_phase7c.ts` |
+| Phase 7C live sample | `evaluation/phase7c/locked-independent-cases.json` | `evaluation/phase7c/results-live.json` | Run `LLM_MODE=live npm run dev -- --port 3021`, then `LIMIT=3 npx tsx scripts/run_phase7c_live.ts` |
+
+For a Phase 7 rerun, use `RESULT_FILE` so the existing result is retained. The Phase 7C scripts write their named result files directly; copy the existing file to a separately named archival location before rerunning, or run in a clean evaluation worktree. The Phase 4 scoring command reads the completed reviewed worksheet and should not be used to alter a reviewer’s ratings.
+
+Historical reports describe the implementation and evidence available at their respective evaluation times. They are not proof of current post-simplification live-provider performance. Current verified repository checks are the automated test, typecheck, lint, and webpack build commands above; a new live evaluation requires a configured provider and must be recorded separately.
+
+### Interpreting explanation diagnostics
+
+The API response exposes an `explanationSource` for each recommendation and an `explanationSummary` with source counts and internal rejection counts. Sources are:
+
+- `live`: accepted LLM wording.
+- `template`: deterministic, search-relevant catalog-supported wording after recovery.
+- `fallback`: catalog-grounded wording with no validated personalized connection.
+- `demo`: deterministic demo-provider wording.
+
+Rejection diagnostics include invalid or unknown IDs, duplicate IDs, missing explanation text, insufficient thematic support, unsupported factual/narrative claims, prohibited therapeutic/developmental/causal/efficacy claims, invalid response structure, and batch validation failure. They are for development and evaluation; they are intentionally not shown as caregiver-facing validation-failure messages.
+
+## Known limitations and future work
+
+- TF-IDF is lexical. It cannot guarantee semantic relevance, recognize all synonyms, or understand emotional nuance.
+- Catalog metadata and descriptions can be incomplete; no-age searches retain otherwise valid records but do not imply verified suitability.
+- Thematic grounding and rule-based claim checks reduce but cannot eliminate unsupported factual claims in free-form live explanations.
+- The historical live-provider evaluation and manual explanation-review activities are incomplete, and no improved post-simplification live acceptance rate has been claimed.
+- The Phase 7C preliminary report documents routing limitations on a fresh independent set. It is historical evaluation evidence, not a claim that those limitations have been resolved.
+- Accessibility testing, screenshots, and broader manual caregiver evaluation remain incomplete.
+
+Potential future work includes independent live-provider measurement, a new held-out evaluation after any future changes, stronger semantic factual verification if the scope expands, broader accessibility testing, and independently sourced catalog metadata verification. Resonance is an academic prototype and is not approved for public deployment.

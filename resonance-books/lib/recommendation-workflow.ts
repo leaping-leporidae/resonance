@@ -2,6 +2,7 @@ import { books, type Book } from "@/lib/books";
 import { createLlmService, type LlmMode } from "@/lib/llm/service";
 import { groundedFallbackExplanation, templateExplanation } from "@/lib/explanation-grounding";
 import { fallbackIntent, preRouteIntent, redirectIntent } from "@/lib/search-intent";
+import { findThematicSupport } from "@/lib/thematic-grounding";
 import type { ExplanationRejectionReason, ExplanationSource, LlmService, SearchIntent } from "@/lib/llm/types";
 import { findBooks, type Recommendation } from "@/lib/recommendations";
 
@@ -24,6 +25,15 @@ function redirectResult(intent: SearchIntent, mode: LlmMode): WorkflowResult {
   return { recommendations: [], intent, mode, notice: intent.redirectionReason };
 }
 
+function deterministicExplanation(book: Book, intent: SearchIntent) {
+  const support = findThematicSupport(book.description, intent);
+  if (support) return {
+    explanation: templateExplanation({ bookId: book.id, thematicConnection: support.term, evidence: { field: "description", excerpt: support.excerpt }, groundingType: support.groundingType }).text,
+    explanationSource: "template" as const,
+  };
+  return { explanation: groundedFallbackExplanation(book, intent).text, explanationSource: "fallback" as const };
+}
+
 async function fallbackResult(query: string, age: number | undefined, mode: LlmMode, notice: string): Promise<WorkflowResult> {
   const intent = fallbackIntent(query);
   if (!intent) return redirectResult(redirectIntent("ambiguous", { reason: "We need a little more detail to find a child-focused book match.", suggestions: ["Try describing a feeling, life event, or interest.", "Add the child’s age to narrow the search."] }), mode);
@@ -31,7 +41,7 @@ async function fallbackResult(query: string, age: number | undefined, mode: LlmM
   const recommendations = findBooks(intent.retrievalQuery, age);
   assertBooksExist(recommendations);
   return {
-    recommendations: recommendations.map((book) => ({ ...book, explanation: groundedFallbackExplanation(book, intent).text, explanationSource: "fallback" })),
+    recommendations: recommendations.map((book) => ({ ...book, ...deterministicExplanation(book, intent) })),
     intent,
     mode,
     notice,
@@ -64,13 +74,15 @@ export async function runRecommendationWorkflow(input: { query: string; age?: nu
       return counts;
     }, {});
     const liveCount = explanationByBookId.size;
-    const templateCount = templateByBookId.size;
+    const generatedTemplateCount = templateByBookId.size;
+    const deterministicTemplateCount = retrieved.filter((book) => !explanationByBookId.has(book.id) && !templateByBookId.has(book.id) && deterministicExplanation(book, intent).explanationSource === "template").length;
+    const templateCount = generatedTemplateCount + deterministicTemplateCount;
     const fallbackCount = retrieved.length - liveCount - templateCount;
     return {
       recommendations: retrieved.map((book) => ({
         ...book,
-        explanation: explanationByBookId.get(book.id) ?? templateByBookId.get(book.id) ?? groundedFallbackExplanation(book, intent).text,
-        explanationSource: explanationByBookId.has(book.id) ? configured.mode : templateByBookId.has(book.id) ? "template" : "fallback",
+        explanation: explanationByBookId.get(book.id) ?? templateByBookId.get(book.id) ?? deterministicExplanation(book, intent).explanation,
+        explanationSource: explanationByBookId.has(book.id) ? configured.mode : templateByBookId.has(book.id) ? "template" : deterministicExplanation(book, intent).explanationSource,
       })),
       intent,
       mode: configured.mode,
@@ -79,11 +91,11 @@ export async function runRecommendationWorkflow(input: { query: string; age?: nu
     };
   } catch {
     return {
-      recommendations: retrieved.map((book) => ({ ...book, explanation: groundedFallbackExplanation(book, intent).text, explanationSource: "fallback" })),
+      recommendations: retrieved.map((book) => ({ ...book, ...deterministicExplanation(book, intent) })),
       intent,
       mode: configured.mode,
       notice: "Personalized explanations are temporarily unavailable; the catalog matches remain available.",
-      explanationSummary: { liveCount: 0, templateCount: 0, fallbackCount: retrieved.length, rejectionCounts: { batch_validation_failure: 1 }, fullResponseFallback: true },
+      explanationSummary: { liveCount: 0, templateCount: retrieved.filter((book) => deterministicExplanation(book, intent).explanationSource === "template").length, fallbackCount: retrieved.filter((book) => deterministicExplanation(book, intent).explanationSource === "fallback").length, rejectionCounts: { batch_validation_failure: 1 }, fullResponseFallback: true },
     };
   }
 }

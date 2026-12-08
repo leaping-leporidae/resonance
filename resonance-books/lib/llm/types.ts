@@ -26,22 +26,12 @@ export type Explanation = {
   groundingType?: Exclude<GroundingType, "unsupported">;
 };
 
-export type PreparedEvidence = { id: string; bookId: string; excerpt: string };
-export type PreparedIntentTerm = { id: string; value: string };
-
 export type ExplanationSource = "demo" | "live" | "template" | "fallback";
 
 export const explanationRejectionReasons = [
   "invalid_or_unknown_book_id",
   "duplicate_book_id",
   "missing_explanation",
-  "incorrect_explanation_to_book_mapping",
-  "missing_or_invalid_supporting_evidence",
-  "invalid_evidence_reference",
-  "cross_book_evidence_reference",
-  "invalid_intent_term_reference",
-  "non_exact_description_excerpt",
-  "invalid_sanitized_intent_term",
   "insufficient_lexical_support",
   "unsupported_factual_or_narrative_claim",
   "therapeutic_developmental_causal_or_efficacy_claim",

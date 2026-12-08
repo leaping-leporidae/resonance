@@ -1,4 +1,5 @@
 export type GroundingType = "direct" | "controlled_thematic" | "unsupported";
+export type ThematicSupport = { term: string; excerpt: string; groundingType: Exclude<GroundingType, "unsupported"> };
 
 type ThemeGroup = { id: string; words: string[] };
 
@@ -29,8 +30,21 @@ export function classifyThematicGrounding(excerpt: string, term: string): Ground
   return "unsupported";
 }
 
-export function hasGroundedWording(text: string, term: string, type: GroundingType): boolean {
-  const textTokens = tokens(text);
-  if ([...tokens(term)].some((word) => textTokens.has(word))) return true;
-  return type === "controlled_thematic" && groups(term).some((group) => controlledThemeGroups.find((item) => item.id === group)!.words.some((word) => textTokens.has(word)));
+function descriptionSentences(description: string) {
+  const cleaned = description.trim().replace(/\s+/g, " ");
+  return (cleaned.match(/[^.!?]+[.!?]+|[^.!?]+$/g) ?? [cleaned]).map((part) => part.trim()).filter(Boolean);
+}
+
+/** Finds a documented, direct or reviewed thematic connection using the full catalog description. */
+export function findThematicSupport(description: string, intent: { themes: string[]; emotions: string[]; keywords: string[] }): ThematicSupport | undefined {
+  const terms = [...intent.themes, ...intent.emotions, ...intent.keywords]
+    .map((term) => term.trim()).filter(Boolean)
+    .filter((term, index, values) => values.findIndex((candidate) => candidate.toLowerCase() === term.toLowerCase()) === index);
+  const sentences = descriptionSentences(description);
+  for (const groundingType of ["direct", "controlled_thematic"] as const) {
+    for (const term of terms) for (const excerpt of sentences) {
+      if (classifyThematicGrounding(excerpt, term) === groundingType) return { term, excerpt, groundingType };
+    }
+  }
+  return undefined;
 }

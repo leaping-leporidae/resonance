@@ -1,8 +1,7 @@
 import OpenAI from "openai";
 import type { Book } from "@/lib/books";
 import { parseSearchIntent } from "@/lib/search-intent";
-import { prepareEvidence, prepareIntentTerms } from "@/lib/explanation-grounding";
-import { classifyThematicGrounding, hasGroundedWording } from "@/lib/thematic-grounding";
+import { findThematicSupport } from "@/lib/thematic-grounding";
 import type { Explanation, ExplanationDiagnostic, ExplanationGenerationResult, ExplanationRejectionReason, LlmService, SearchIntent } from "@/lib/llm/types";
 
 type ResponsesClient = Pick<OpenAI, "responses">;
@@ -32,12 +31,10 @@ const explanationsSchema = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["bookId", "personalizedExplanation", "evidenceIds", "intentTermIds"],
+        required: ["bookId", "personalizedExplanation"],
         properties: {
           bookId: { type: "string" },
           personalizedExplanation: { type: "string" },
-          evidenceIds: { type: "array", items: { type: "string" } },
-          intentTermIds: { type: "array", items: { type: "string" } },
         },
       },
     },
@@ -59,8 +56,7 @@ export function parseExplanations(value: unknown, books: Book[], intent: SearchI
   }
   const explanations = (value as { explanations: unknown[] }).explanations;
   const booksById = new Map(books.map((book) => [book.id, book]));
-  const evidenceById = new Map(prepareEvidence(books).map((evidence) => [evidence.id, evidence]));
-  const intentTermById = new Map(prepareIntentTerms(intent).map((term) => [term.id, term]));
+  const supportByBookId = new Map(books.map((book) => [book.id, findThematicSupport(book.description, intent)]));
   const claimedBookIdCounts = new Map<string, number>();
   for (const item of explanations) {
     if (item && typeof item === "object" && typeof (item as { bookId?: unknown }).bookId === "string") {
@@ -82,46 +78,30 @@ export function parseExplanations(value: unknown, books: Book[], intent: SearchI
     const reasons: ExplanationRejectionReason[] = [];
     if (!book) reasons.push("invalid_or_unknown_book_id");
     else if (seen.has(book.id)) reasons.push("duplicate_book_id");
-    if (typeof explanation.personalizedExplanation !== "string" || !Array.isArray(explanation.evidenceIds) || !Array.isArray(explanation.intentTermIds) || !explanation.evidenceIds.every((id) => typeof id === "string") || !explanation.intentTermIds.every((id) => typeof id === "string")) reasons.push("invalid_response_structure");
-    if (reasons.length || !book || typeof explanation.personalizedExplanation !== "string" || !Array.isArray(explanation.evidenceIds) || !Array.isArray(explanation.intentTermIds)) {
+    if (typeof explanation.personalizedExplanation !== "string") reasons.push("invalid_response_structure");
+    if (reasons.length || !book || typeof explanation.personalizedExplanation !== "string") {
       diagnostics.push(diagnostic(explanation.bookId, reasons.length ? reasons : ["invalid_response_structure"]));
       continue;
     }
     const text = explanation.personalizedExplanation.trim();
-    const evidenceIds = explanation.evidenceIds as string[];
-    const intentTermIds = explanation.intentTermIds as string[];
-    const selectedEvidence = evidenceIds.map((id) => evidenceById.get(id));
-    const selectedTerms = intentTermIds.map((id) => intentTermById.get(id));
-    const excerpt = selectedEvidence[0]?.excerpt ?? "";
-    const thematicConnection = selectedTerms[0]?.value ?? "";
+    const support = supportByBookId.get(book.id);
     if (!text || text.length > 360) reasons.push("invalid_response_structure");
-    if (evidenceIds.length !== 1 || !selectedEvidence[0]) reasons.push("invalid_evidence_reference");
-    if (selectedEvidence.some((evidence) => evidence && evidence.bookId !== book.id)) reasons.push("cross_book_evidence_reference");
-    if (intentTermIds.length !== 1 || !selectedTerms[0]) reasons.push("invalid_intent_term_reference");
-    const groundingType = selectedEvidence[0] && selectedTerms[0] ? classifyThematicGrounding(excerpt, thematicConnection) : "unsupported";
-    if (groundingType === "unsupported") reasons.push("insufficient_lexical_support");
-    if (groundingType !== "unsupported" && !hasGroundedWording(text, thematicConnection, groundingType)) reasons.push("missing_or_invalid_supporting_evidence");
+    if (!support) reasons.push("insufficient_lexical_support");
     if (narrativeClaimPattern.test(text)) reasons.push("unsupported_factual_or_narrative_claim");
     if (outcomeClaimPattern.test(text)) reasons.push("therapeutic_developmental_causal_or_efficacy_claim");
     const uniqueReasons = [...new Set(reasons)];
     if (uniqueReasons.length) {
-      // A template is allowed only for a wording-support failure after every
-      // reference, structural, thematic, and claim check has independently passed.
-      if (uniqueReasons.length === 1 && uniqueReasons[0] === "missing_or_invalid_supporting_evidence" && claimedBookIdCounts.get(book.id) === 1 && selectedEvidence[0] && selectedTerms[0] && groundingType !== "unsupported") {
-        templateCandidates.push({
-          bookId: book.id,
-          thematicConnection,
-          evidence: { field: "description", excerpt },
-          groundingType: groundingType as "direct" | "controlled_thematic",
-        });
-      }
       diagnostics.push(diagnostic(book.id, uniqueReasons));
       continue;
     }
     seen.add(book.id);
-    parsed.push({ bookId: book.id, text, thematicConnection, evidence: { field: "description" as const, excerpt }, groundingType: groundingType as "direct" | "controlled_thematic" });
+    parsed.push({ bookId: book.id, text, thematicConnection: support!.term, evidence: { field: "description" as const, excerpt: support!.excerpt }, groundingType: support!.groundingType });
   }
-  for (const book of books) if (!seen.has(book.id) && !diagnostics.some((entry) => entry.bookId === book.id)) diagnostics.push(diagnostic(book.id, ["missing_explanation"]));
+  for (const book of books) if (!seen.has(book.id)) {
+    const support = supportByBookId.get(book.id);
+    if (support && (claimedBookIdCounts.get(book.id) ?? 1) === 1) templateCandidates.push({ bookId: book.id, thematicConnection: support.term, evidence: { field: "description", excerpt: support.excerpt }, groundingType: support.groundingType });
+    if (!diagnostics.some((entry) => entry.bookId === book.id)) diagnostics.push(diagnostic(book.id, ["missing_explanation"]));
+  }
   return { explanations: parsed, templateCandidates, diagnostics, batchFailure: false };
 }
 
@@ -144,8 +124,8 @@ export class OpenAiLlmService implements LlmService {
     const response = await this.client.responses.create({
       model: this.model,
       input: [
-        { role: "system", content: "For each supplied book, write one grounded relevance explanation. Select exactly one supplied evidence ID belonging to that book and exactly one supplied intent term ID. Describe only documented thematic overlap. You may use a close childhood-experience equivalent (for example classroom for school, or loss for grief) only when it is supported by the selected evidence; never force a connection. Never claim a book treats, cures, prevents, improves, builds, develops, causes, or guarantees an outcome. Do not invent plot, characters, authors, metadata, or content. Return exactly supplied IDs and reference IDs." },
-        { role: "user", content: JSON.stringify({ intent: { underlyingNeed: intent.underlyingNeed, terms: prepareIntentTerms(intent) }, books: books.map(({ id, title }) => ({ id, title })), evidence: prepareEvidence(books) }) },
+        { role: "system", content: "For each supplied book, write one concise, meaningful relevance explanation connecting the sanitized child book-search intent to the book's catalog description. Use cautious language such as ‘may resonate with,’ ‘explores themes related to,’ or ‘could provide an opportunity to discuss’ when appropriate. Describe only documented thematic overlap. Never claim a book treats, cures, prevents, improves, builds, develops, causes, or guarantees an outcome. Do not invent plot, characters, authors, metadata, or content. Return one explanation for every supplied book ID." },
+        { role: "user", content: JSON.stringify({ intent: { underlyingNeed: intent.underlyingNeed, themes: intent.themes, emotions: intent.emotions, keywords: intent.keywords }, books: books.map(({ id, title, description }) => ({ id, title, description })) }) },
       ],
       text: { format: { type: "json_schema", name: "book_explanations", strict: true, schema: explanationsSchema } },
     });
