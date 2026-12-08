@@ -8,7 +8,7 @@ function spineTitle(title: string) {
   // A spine has a fixed vertical reading area. Keep its visual label short
   // enough to remain fully inside that area; the button retains the full
   // title as its accessible name.
-  const maximumCharacters = 36;
+  const maximumCharacters = 30;
   return title.length > maximumCharacters ? `${title.slice(0, maximumCharacters - 1).trimEnd()}…` : title;
 }
 
@@ -32,7 +32,7 @@ export default function BookshelfView({ books, selectedBookId, onSelect }: { boo
         {books.map((book) => {
           const selected = book.id === selectedBook.id;
           const tone = stableTone(book.id);
-          return <li key={book.id} className={`shelf-book ${book.title.length > 36 ? "has-long-title " : ""}${selected ? "is-selected" : ""}`}>
+          return <li key={book.id} className={`shelf-book ${book.title.length > 30 ? "has-long-title " : ""}${selected ? "is-selected" : ""}`}>
             <button type="button" onClick={() => onSelect(book.id)} aria-pressed={selected} aria-label={`${selected ? "Selected" : "Select"} ${book.title} by ${book.author}`}>
               <span className={`shelf-book__spine cover-tone-${tone}`} aria-hidden="true"><span title={book.title}>{spineTitle(book.title)}</span></span>
               <span className="shelf-book__cover" aria-hidden="true"><BookCover book={book} tone={tone} decorative display="shelf" /></span>
