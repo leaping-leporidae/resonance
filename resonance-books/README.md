@@ -83,11 +83,11 @@ Then run:
 npm run dev
 ```
 
-Live mode uses the OpenAI Responses API with strict JSON-schema output. Missing live configuration returns a configuration error; it never substitutes demo results while claiming live execution. Live explanation acceptance has **not** been remeasured after the simplified explanation-pipeline change.
+Live mode uses the OpenAI Responses API with strict JSON-schema output. Missing live configuration returns a configuration error; it never substitutes demo results while claiming live execution. A small manually conducted post-simplification live evaluation is documented in `evaluation/MANUAL_POST_SIMPLIFICATION_LIVE_EVALUATION_2026-12-08.md`: it recorded 42 accepted live explanations and six grounded templates across 48 recommendations. This is a manually reviewed eight-scenario observation, not a controlled experiment or comprehensive factual-accuracy/reliability measure.
 
 ## Dataset and TF-IDF reproduction
 
-The checked-in source catalog is `app/data/books_data.csv`. The preparation script produces `app/data/books_cleaned.csv` and `app/data/books_cleaned.json`, which is the application-facing projection. The repository documents the processing steps, but does not provide a separate external provenance citation for the original source CSV; treat it as the project’s checked-in curated source, not a newly verified bibliographic authority.
+The checked-in source catalog is `app/data/books_data.csv`, obtained from Kaggle’s [1000+ Childrens Books](https://www.kaggle.com/datasets/modhiibrahimalmannaa/1000-children-books-on-amazom?resource=download) dataset. The preparation script produces `app/data/books_cleaned.csv` and `app/data/books_cleaned.json`, which is the application-facing projection. This attribution documents the project source; licensing and redistribution permissions have not been verified and are not asserted here.
 
 `scripts/clean_books.py` removes exact duplicate source rows, normalizes descriptions, and extracts numeric age bounds without modifying the source CSV. `scripts/train_tfidf.py` uses scikit-learn's `TfidfVectorizer` over normalized descriptions with unigrams and bigrams, sublinear term frequency, smoothed IDF, and L2 normalization. It writes the sparse runtime artifact to `app/data/tfidf_model.json`; Next.js loads that artifact directly and does not need Python at runtime.
 
@@ -112,7 +112,7 @@ npm run lint
 npm run build -- --webpack
 ```
 
-The regression suite currently contains 30 tests. It covers intent routing, prompt-injection resistance, age eligibility, catalog exclusions, relevance filtering, live response parsing, claim rejection, deterministic explanation recovery, demo behavior, and provider-failure behavior. The former evidence-ID, intent-ID, exact-excerpt, and exact-keyword tests were intentionally retired when the explanation schema was simplified; they are replaced by validation of IDs, supported themes, claims, and grounded fallback behavior.
+The regression suite currently contains 33 tests. It covers intent routing, prompt-injection resistance, age eligibility, catalog exclusions, relevance filtering, live response parsing, claim rejection, deterministic explanation recovery, demo behavior, provider-failure behavior, and recommendation-view state. The former evidence-ID, intent-ID, exact-excerpt, and exact-keyword tests were intentionally retired when the explanation schema was simplified; they are replaced by validation of IDs, supported themes, claims, and grounded fallback behavior.
 
 ## Evaluation and benchmark reproduction
 
@@ -127,7 +127,7 @@ Evaluation artifacts are version-controlled. Preserve historical outputs before 
 
 For a Phase 7 rerun, use `RESULT_FILE` so the existing result is retained. The Phase 7C scripts write their named result files directly; copy the existing file to a separately named archival location before rerunning, or run in a clean evaluation worktree. The Phase 4 scoring command reads the completed reviewed worksheet and should not be used to alter a reviewer’s ratings.
 
-Historical reports describe the implementation and evidence available at their respective evaluation times. They are not proof of current post-simplification live-provider performance. Current verified repository checks are the automated test, typecheck, lint, and webpack build commands above; a new live evaluation requires a configured provider and must be recorded separately.
+Historical reports describe the implementation and evidence available at their respective evaluation times. They are not proof of current post-simplification live-provider performance. The separate manual post-simplification live observation is preserved at `evaluation/MANUAL_POST_SIMPLIFICATION_LIVE_EVALUATION_2026-12-08.md`; it must not be generalized beyond its eight manually reviewed scenarios. Current verified repository checks are the automated test, typecheck, lint, and webpack build commands above; any new live evaluation requires a configured provider and must be recorded separately.
 
 ### Interpreting explanation diagnostics
 
@@ -145,7 +145,7 @@ Rejection diagnostics include invalid or unknown IDs, duplicate IDs, missing exp
 - TF-IDF is lexical. It cannot guarantee semantic relevance, recognize all synonyms, or understand emotional nuance.
 - Catalog metadata and descriptions can be incomplete; no-age searches retain otherwise valid records but do not imply verified suitability.
 - Thematic grounding and rule-based claim checks reduce but cannot eliminate unsupported factual claims in free-form live explanations.
-- The historical live-provider evaluation and manual explanation-review activities are incomplete, and no improved post-simplification live acceptance rate has been claimed.
+- A small manual post-simplification live evaluation is documented, but the historical live-provider evaluation remains incomplete; there is no controlled, comprehensive, or independently replicated post-simplification acceptance-rate study.
 - The Phase 7C preliminary report documents routing limitations on a fresh independent set. It is historical evaluation evidence, not a claim that those limitations have been resolved.
 - Accessibility testing, screenshots, and broader manual caregiver evaluation remain incomplete.
 
