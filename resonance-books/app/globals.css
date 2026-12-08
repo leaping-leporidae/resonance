@@ -223,3 +223,22 @@ button,textarea,select { font:inherit; } button,a { -webkit-tap-highlight-color:
   .book-cover--shelf .book-cover-inset { margin-top:34px; }
   .book-cover--shelf .cover-copy { margin-top:18px; }
 }
+
+/* Long-title safety and compact shelf width */
+.bookshelf-rail { gap:7px; }
+.shelf-book { flex-basis:60px; }
+.shelf-book__spine { width:60px; }
+.shelf-book.has-long-title .shelf-book__spine span { font-size:.64rem; }
+.book-cover--shelf { display:grid; grid-template-rows:47% minmax(0,53%); justify-items:center; }
+.book-cover--shelf .book-cover-inset { align-self:end; margin:0; }
+.book-cover--shelf .cover-copy { align-self:start; display:flex; flex-direction:column; margin:16px 0 0; max-width:100%; min-height:0; padding:0; width:100%; }
+.book-cover--shelf .cover-title { -webkit-line-clamp:3; display:-webkit-box; overflow:hidden; -webkit-box-orient:vertical; }
+.book-cover--shelf .cover-author { flex:none; }
+
+@media (max-width:680px) {
+  .bookshelf-rail { gap:6px; }
+  .shelf-book { flex-basis:48px; }
+  .shelf-book__spine { width:48px; }
+  .shelf-book.has-long-title .shelf-book__spine span { font-size:.59rem; }
+  .book-cover--shelf .cover-copy { margin-top:12px; }
+}

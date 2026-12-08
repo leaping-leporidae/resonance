@@ -4,11 +4,9 @@ import { useRef, useState } from "react";
 import type { AgentRecommendation } from "@/lib/recommendation-workflow";
 import { BookCover, BookDetailDialog, ExternalActions, explanationCopy, stableTone } from "@/components/BookPresentation";
 
-function explanationSourceLabel(source: AgentRecommendation["explanationSource"]) {
-  if (source === "live") return "Personalized explanation";
-  if (source === "template") return "Matched to your search";
-  if (source === "demo") return "Demo explanation";
-  return "From the book's description";
+function spineTitle(title: string) {
+  const maximumCharacters = 52;
+  return title.length > maximumCharacters ? `${title.slice(0, maximumCharacters - 1).trimEnd()}…` : title;
 }
 
 export default function BookshelfView({ books, selectedBookId, onSelect }: { books: AgentRecommendation[]; selectedBookId: string; onSelect: (bookId: string) => void }) {
@@ -31,9 +29,9 @@ export default function BookshelfView({ books, selectedBookId, onSelect }: { boo
         {books.map((book) => {
           const selected = book.id === selectedBook.id;
           const tone = stableTone(book.id);
-          return <li key={book.id} className={`shelf-book ${selected ? "is-selected" : ""}`}>
+          return <li key={book.id} className={`shelf-book ${book.title.length > 52 ? "has-long-title " : ""}${selected ? "is-selected" : ""}`}>
             <button type="button" onClick={() => onSelect(book.id)} aria-pressed={selected} aria-label={`${selected ? "Selected" : "Select"} ${book.title} by ${book.author}`}>
-              <span className={`shelf-book__spine cover-tone-${tone}`} aria-hidden="true"><span>{book.title}</span></span>
+              <span className={`shelf-book__spine cover-tone-${tone}`} aria-hidden="true"><span title={book.title}>{spineTitle(book.title)}</span></span>
               <span className="shelf-book__cover" aria-hidden="true"><BookCover book={book} tone={tone} decorative display="shelf" /></span>
             </button>
           </li>;
@@ -53,7 +51,6 @@ export default function BookshelfView({ books, selectedBookId, onSelect }: { boo
       <section className="resonance-explanation selected-story-explanation" aria-label={`Why ${selectedBook.title} resonates`}>
         <h4>Why this story resonates</h4>
         <p>{explanationCopy(selectedBook)}</p>
-        <p className="explanation-source">{explanationSourceLabel(selectedBook.explanationSource)}</p>
       </section>
     </article>
     <BookDetailDialog book={selectedBook} open={detailsOpen} onClose={closeDetails} />
