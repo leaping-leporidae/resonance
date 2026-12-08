@@ -15,6 +15,7 @@ export default function BookshelfView({ books, selectedBookId, onSelect }: { boo
   const [detailsOpen, setDetailsOpen] = useState(false);
   const detailsTriggerRef = useRef<HTMLButtonElement>(null);
   const selectedBook = books.find((book) => book.id === selectedBookId) ?? books[0];
+  const selectedIndex = books.findIndex((book) => book.id === selectedBook.id) + 1;
 
   if (!selectedBook) return null;
 
@@ -25,7 +26,7 @@ export default function BookshelfView({ books, selectedBookId, onSelect }: { boo
 
   return <section className="bookshelf-explorer" aria-label="Explore recommended books as a bookshelf">
     <div className="bookshelf-stage">
-      <p className="bookshelf-instruction">Choose a spine to bring a story forward.</p>
+      <p className="bookshelf-instruction">Select a book to discover its connection to your search.</p>
       <ul className="bookshelf-rail">
         {books.map((book) => {
           const selected = book.id === selectedBook.id;
@@ -40,17 +41,20 @@ export default function BookshelfView({ books, selectedBookId, onSelect }: { boo
       </ul>
       <div className="bookshelf-ledge" aria-hidden="true" />
     </div>
+    <p className="bookshelf-counter" aria-live="polite"><span>{selectedIndex}</span> of {books.length} {books.length === 1 ? "story" : "stories"}</p>
     <article className="selected-book-panel" aria-labelledby={`selected-story-${selectedBook.id}`}>
-      <p className="selected-book-kicker">Selected story</p>
-      <h3 id={`selected-story-${selectedBook.id}`}>{selectedBook.title}</h3>
-      <p className="author">by {selectedBook.author}</p>
-      <section className="resonance-explanation" aria-label={`Why ${selectedBook.title} resonates`}>
+      <div className="selected-story-summary">
+        <p className="selected-book-kicker">Selected story</p>
+        <h3 id={`selected-story-${selectedBook.id}`}>{selectedBook.title}</h3>
+        <p className="author">by {selectedBook.author}</p>
+        <button type="button" className="explore-button" onClick={() => setDetailsOpen(true)} ref={detailsTriggerRef}>Explore this book <span aria-hidden="true">→</span></button>
+        <ExternalActions book={selectedBook} />
+      </div>
+      <section className="resonance-explanation selected-story-explanation" aria-label={`Why ${selectedBook.title} resonates`}>
         <h4>Why this story resonates</h4>
-        <p className="explanation-source">{explanationSourceLabel(selectedBook.explanationSource)}</p>
         <p>{explanationCopy(selectedBook)}</p>
+        <p className="explanation-source">{explanationSourceLabel(selectedBook.explanationSource)}</p>
       </section>
-      <button type="button" className="explore-button" onClick={() => setDetailsOpen(true)} ref={detailsTriggerRef}>Explore this book <span aria-hidden="true">→</span></button>
-      <ExternalActions book={selectedBook} />
     </article>
     <BookDetailDialog book={selectedBook} open={detailsOpen} onClose={closeDetails} />
   </section>;

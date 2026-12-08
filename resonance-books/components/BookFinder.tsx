@@ -117,9 +117,9 @@ export default function BookFinder() {
       </section>
       <section className="results-shell" aria-label="Recommendations" aria-live="polite">
         <div className="section-ornament" aria-hidden="true"><span /><ResonanceWaves /><span /></div>
-        {message && <div className="results-heading"><p className="result-message" role="status">{message}</p></div>}
+        {message && !(results.length && recommendationView === "bookshelf") && <div className="results-heading"><p className="result-message" role="status">{message}</p></div>}
         {isLoading ? <div className="loading-state" role="status"><div className="loading-mark"><Image src="/resonance-loading-book.svg" alt="" width={58} height={65} /><ResonanceWaves animateSegments /></div><span className="sr-only">Searching for books</span></div> : results.length ? (
-          <><div className="results-toolbar"><h2>{results.length === 1 ? "One book to explore" : `${results.length} books to explore`}</h2><ViewSelector value={recommendationView} onChange={changeRecommendationView} /></div>{recommendationView === "bookshelf" ? <BookshelfView books={results} selectedBookId={selectedBookId ?? results[0].id} onSelect={setSelectedBookId} /> : <div className="book-grid">{results.map((book) => <BookRecommendation book={book} key={book.id} />)}</div>}</>
+          <><div className="results-toolbar"><h2>{recommendationView === "bookshelf" ? "Your bookshelf" : results.length === 1 ? "One book to explore" : `${results.length} books to explore`}</h2><ViewSelector value={recommendationView} onChange={changeRecommendationView} /></div>{recommendationView === "bookshelf" ? <BookshelfView books={results} selectedBookId={selectedBookId ?? results[0].id} onSelect={setSelectedBookId} /> : <div className="book-grid">{results.map((book) => <BookRecommendation book={book} key={book.id} />)}</div>}</>
         ) : <OutcomePanel outcome={outcome} onRetry={() => document.querySelector<HTMLButtonElement>(".search-actions button")?.click()} onSuggestion={applySuggestedSearch} />}
       </section>
     </main>
