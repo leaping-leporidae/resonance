@@ -38,9 +38,11 @@ export default function BookFinder() {
   const [message, setMessage] = useState("");
   const [outcome, setOutcome] = useState<{ state?: "insufficient_relevance"; intentStatus?: IntentStatus; technical?: boolean; suggestions: string[] }>({ suggestions: [] });
   const recommendationView = useSyncExternalStore<RecommendationView>(subscribeToRecommendationView, storedRecommendationView, () => "grid");
+  const [leavingRecommendationView, setLeavingRecommendationView] = useState<RecommendationView | null>(null);
   const [selectedBookId, setSelectedBookId] = useState<string | null>(null);
   const [showCompactHeader, setShowCompactHeader] = useState(false);
   const brandLockupRef = useRef<HTMLDivElement>(null);
+  const viewTransitionTimeout = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     const brandLockup = brandLockupRef.current;
@@ -49,6 +51,8 @@ export default function BookFinder() {
     observer.observe(brandLockup);
     return () => observer.disconnect();
   }, []);
+
+  useEffect(() => () => window.clearTimeout(viewTransitionTimeout.current), []);
 
   function returnToTop() { window.scrollTo({ top: 0, behavior: "smooth" }); }
 
@@ -97,8 +101,12 @@ export default function BookFinder() {
   }
 
   function changeRecommendationView(nextView: RecommendationView) {
+    if (nextView === recommendationView) return;
+    window.clearTimeout(viewTransitionTimeout.current);
+    setLeavingRecommendationView(recommendationView);
     try { window.sessionStorage.setItem(viewStorageKey, nextView); } catch { /* Optional session-only preference. */ }
     window.dispatchEvent(new Event(viewChangeEvent));
+    viewTransitionTimeout.current = window.setTimeout(() => setLeavingRecommendationView(null), 320);
   }
 
   return (
@@ -119,7 +127,10 @@ export default function BookFinder() {
         <div className="section-ornament" aria-hidden="true"><span /><ResonanceWaves /><span /></div>
         {message && !(results.length && recommendationView === "bookshelf") && <div className="results-heading"><p className="result-message" role="status">{message}</p></div>}
         {isLoading ? <div className="loading-state" role="status"><div className="loading-mark"><Image src="/resonance-loading-book.svg" alt="" width={58} height={65} /><ResonanceWaves animateSegments /></div><span className="sr-only">Searching for books</span></div> : results.length ? (
-          <><div className="results-toolbar"><h2>{recommendationView === "bookshelf" ? "Your bookshelf" : results.length === 1 ? "One book to explore" : `${results.length} books to explore`}</h2><ViewSelector value={recommendationView} onChange={changeRecommendationView} /></div>{recommendationView === "bookshelf" ? <BookshelfView books={results} selectedBookId={selectedBookId ?? results[0].id} onSelect={setSelectedBookId} /> : <div className="book-grid">{results.map((book) => <BookRecommendation book={book} key={book.id} />)}</div>}</>
+          <><div className="results-toolbar"><h2>{recommendationView === "bookshelf" ? "Your bookshelf" : results.length === 1 ? "One book to explore" : `${results.length} books to explore`}</h2><ViewSelector value={recommendationView} onChange={changeRecommendationView} /></div><div className={`recommendation-view-stage ${leavingRecommendationView ? "is-transitioning" : ""}`}>
+            {leavingRecommendationView && <div className="recommendation-view recommendation-view--leaving" aria-hidden="true" inert><RecommendationResults view={leavingRecommendationView} books={results} selectedBookId={selectedBookId ?? results[0].id} onSelect={setSelectedBookId} /></div>}
+            <div className="recommendation-view recommendation-view--active"><RecommendationResults view={recommendationView} books={results} selectedBookId={selectedBookId ?? results[0].id} onSelect={setSelectedBookId} /></div>
+          </div></>
         ) : <OutcomePanel outcome={outcome} onRetry={() => document.querySelector<HTMLButtonElement>(".search-actions button")?.click()} onSuggestion={applySuggestedSearch} />}
       </section>
     </main>
@@ -127,10 +138,16 @@ export default function BookFinder() {
 }
 
 function ViewSelector({ value, onChange }: { value: RecommendationView; onChange: (view: RecommendationView) => void }) {
-  return <div className="view-selector" role="group" aria-label="Recommendation view">
+  return <div className={`view-selector view-selector--${value}`} role="group" aria-label="Recommendation view">
     <button type="button" className={value === "bookshelf" ? "is-selected" : ""} aria-pressed={value === "bookshelf"} onClick={() => onChange("bookshelf")}><BookshelfIcon /> <span>Bookshelf</span></button>
     <button type="button" className={value === "grid" ? "is-selected" : ""} aria-pressed={value === "grid"} onClick={() => onChange("grid")}><GridIcon /> <span>Grid</span></button>
   </div>;
+}
+
+function RecommendationResults({ view, books, selectedBookId, onSelect }: { view: RecommendationView; books: AgentRecommendation[]; selectedBookId: string; onSelect: (bookId: string) => void }) {
+  return view === "bookshelf"
+    ? <BookshelfView books={books} selectedBookId={selectedBookId} onSelect={onSelect} />
+    : <div className="book-grid">{books.map((book) => <BookRecommendation book={book} key={book.id} />)}</div>;
 }
 
 function BookshelfIcon() { return <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M4 5.5h3.5v13H4zm6.25-2h3.5v15h-3.5zm6.25 4h3.5v11h-3.5z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" /></svg>; }

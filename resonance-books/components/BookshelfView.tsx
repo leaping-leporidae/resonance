@@ -43,7 +43,7 @@ export default function BookshelfView({ books, selectedBookId, onSelect }: { boo
       <div className="bookshelf-ledge" aria-hidden="true" />
     </div>
     <p className="bookshelf-counter" aria-live="polite"><span>{selectedIndex}</span> of {books.length} {books.length === 1 ? "story" : "stories"}</p>
-    <article className="selected-book-panel" aria-labelledby={`selected-story-${selectedBook.id}`}>
+    <article className="selected-book-panel" key={selectedBook.id} aria-labelledby={`selected-story-${selectedBook.id}`}>
       <div className="selected-story-summary">
         <p className="selected-book-kicker">Selected story</p>
         <h3 id={`selected-story-${selectedBook.id}`}>{selectedBook.title}</h3>

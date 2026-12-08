@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-:root { --paper:#f7f5ee; --ink:#344d60; --eucalyptus:#7ea497; --olive:#a9a776; --dusty-blue:#7090a9; --mulberry:#744f57; --mauve:#a68f97; --white:#fff; --line:#b7c8c5; --quiet-ink:#526979; }
+:root { --paper:#f7f5ee; --ink:#344d60; --eucalyptus:#7ea497; --olive:#a9a776; --dusty-blue:#7090a9; --mulberry:#744f57; --mauve:#a68f97; --white:#fff; --line:#b7c8c5; --quiet-ink:#526979; --motion-view:320ms; --motion-selection:530ms; --motion-content:180ms; --ease-story:cubic-bezier(.25,.7,.25,1); --ease-out:cubic-bezier(.22,.8,.3,1); }
 * { box-sizing:border-box; }
 html { scroll-behavior:smooth; }
 body { margin:0; background:var(--paper); color:var(--ink); font-family:var(--font-lexend),Arial,sans-serif; }
@@ -241,4 +241,34 @@ button,textarea,select { font:inherit; } button,a { -webkit-tap-highlight-color:
   .shelf-book__spine { width:48px; }
   .shelf-book.has-long-title .shelf-book__spine span { font-size:.59rem; }
   .book-cover--shelf .cover-copy { margin-top:12px; }
+}
+
+/* Coordinated recommendation motion */
+.recommendation-view-stage { display:grid; margin-top:0; }
+.recommendation-view { grid-area:1 / 1; min-width:0; }
+.recommendation-view--leaving { animation:recommendation-view-out var(--motion-view) var(--ease-out) both; pointer-events:none; }
+.recommendation-view--active { animation:recommendation-view-in var(--motion-view) var(--ease-out) both; }
+.recommendation-view-stage:not(.is-transitioning) .recommendation-view--active { animation:none; }
+@keyframes recommendation-view-in { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+@keyframes recommendation-view-out { from { opacity:1; transform:translateY(0); } to { opacity:0; transform:translateY(-6px); } }
+
+.view-selector { display:grid; grid-template-columns:1fr 1fr; overflow:hidden; position:relative; width:206px; }
+.view-selector::before { background:var(--ink); border-radius:5px; content:""; inset:3px auto 3px 3px; position:absolute; transform:translateX(0); transition:transform var(--motion-view) var(--ease-story); width:calc(50% - 3px); }
+.view-selector--grid::before { transform:translateX(100%); }
+.view-selector button { justify-content:center; position:relative; transition:color 180ms ease; z-index:1; }
+.view-selector button.is-selected { background:transparent; }
+
+.shelf-book { transition:flex-basis var(--motion-selection) var(--ease-story), height var(--motion-selection) var(--ease-story), margin var(--motion-selection) var(--ease-story); }
+.shelf-book > button { transition:transform var(--motion-selection) var(--ease-story); }
+.shelf-book__spine { transition:opacity 220ms ease; }
+.shelf-book__cover { pointer-events:none; transition:opacity 220ms ease, transform var(--motion-selection) var(--ease-story); visibility:visible; }
+.shelf-book__cover .book-cover-inset,.shelf-book__cover .cover-copy { opacity:0; transition:opacity 180ms ease; }
+.shelf-book.is-selected { z-index:2; }
+.shelf-book.is-selected .shelf-book__cover .book-cover-inset,.shelf-book.is-selected .shelf-book__cover .cover-copy { opacity:1; transition-delay:130ms; }
+.selected-book-panel { animation:selected-story-in var(--motion-content) var(--ease-out) both; }
+@keyframes selected-story-in { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:translateY(0); } }
+
+@media (prefers-reduced-motion:reduce) {
+  .recommendation-view--leaving,.recommendation-view--active,.selected-book-panel { animation:none; }
+  .view-selector::before,.view-selector button,.shelf-book,.shelf-book > button,.shelf-book__spine,.shelf-book__cover,.shelf-book__cover .book-cover-inset,.shelf-book__cover .cover-copy { transition:none; }
 }
